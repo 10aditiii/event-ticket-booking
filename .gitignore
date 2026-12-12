@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment variables (secrets: never commit!)
+.env
+.env.local
+
+# SQLite database files (generated at runtime)
+*.db
+*.sqlite
+*.db-journal
+
+# Test coverage output
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS clutter
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
