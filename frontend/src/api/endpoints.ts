@@ -17,4 +17,5 @@ export const authApi = {
     apiRequest<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } }),
   register: (input: RegisterInput) =>
     apiRequest<{ user: User }>('/auth/register', { method: 'POST', body: input }),
+  me: (token: string) => apiRequest<{ user: User }>('/auth/me', { token }),
 };
