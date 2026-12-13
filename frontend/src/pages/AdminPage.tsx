@@ -9,11 +9,19 @@ import { Button } from '../components/Button';
 import { EventForm } from '../admin/EventForm';
 import { EventsTable } from '../admin/EventsTable';
 import { toEventUpdate } from '../admin/eventFormValues';
+import { ConfirmDeleteDialog } from '../admin/ConfirmDeleteDialog';
+import { AddSeatsDialog } from '../admin/AddSeatsDialog';
 
 export function AdminPage() {
   const { token } = useAuth();
   const [events, setEvents] = useState<AppEvent[]>([]);
   const [editing, setEditing] = useState<AppEvent | null>(null);
+  const [deleting, setDeleting] = useState<AppEvent | null>(null);
+  const [addingSeats, setAddingSeats] = useState<AppEvent | null>(null);
+  const closeDialogs = useCallback(() => {
+    setDeleting(null);
+    setAddingSeats(null);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -29,18 +37,6 @@ export function AdminPage() {
     load();
   }, [load]);
 
-  /** Runs a table action, then shows its message and reloads, or shows the error. */
-  async function act(action: () => Promise<string>) {
-    setError(null);
-    setNotice(null);
-    try {
-      setNotice(await action());
-      await load();
-    } catch (caught) {
-      setError(errorMessage(caught));
-    }
-  }
-
   /** Saves the form. Errors are left to EventForm so they appear next to the inputs. */
   async function handleSave(input: EventInput) {
     setNotice(null);
@@ -55,22 +51,18 @@ export function AdminPage() {
     await load();
   }
 
-  function handleDelete(event: AppEvent) {
-    if (!window.confirm(`Delete ${event.name}? Its bookings will be deleted too.`)) return;
-    act(async () => {
-      await eventsApi.remove(token!, event.id);
-      return `Deleted ${event.name}`;
-    });
+  async function handleDelete(event: AppEvent) {
+    await eventsApi.remove(token!, event.id);
+    setDeleting(null);
+    setNotice(`Deleted ${event.name}`);
+    await load();
   }
 
-  function handleAddSeats(event: AppEvent) {
-    const answer = window.prompt(`How many seats should be added to ${event.name}?`, '10');
-    if (answer === null) return;
-    const seats = Number(answer);
-    act(async () => {
-      await eventsApi.addSeats(token!, event.id, seats);
-      return `Added ${pluralize(seats, 'seat')} to ${event.name}`;
-    });
+  async function handleAddSeats(event: AppEvent, seats: number) {
+    await eventsApi.addSeats(token!, event.id, seats);
+    setAddingSeats(null);
+    setNotice(`Added ${pluralize(seats, 'seat')} to ${event.name}`);
+    await load();
   }
 
   return (
@@ -93,11 +85,15 @@ export function AdminPage() {
         actions={(event) => (
           <>
             <Button variant="secondary" onClick={() => setEditing(event)}>Edit</Button>
-            <Button variant="secondary" onClick={() => handleAddSeats(event)}>Add seats</Button>
-            <Button variant="danger" onClick={() => handleDelete(event)}>Delete</Button>
+            <Button variant="secondary" onClick={() => { setNotice(null); setAddingSeats(event); }}>Add seats</Button>
+            <Button variant="danger" onClick={() => { setNotice(null); setDeleting(event); }}>Delete</Button>
           </>
         )}
       />
+      {deleting && <ConfirmDeleteDialog event={deleting} onConfirm={() => handleDelete(deleting)} onClose={closeDialogs} />}
+      {addingSeats && (
+        <AddSeatsDialog event={addingSeats} onConfirm={(seats) => handleAddSeats(addingSeats, seats)} onClose={closeDialogs} />
+      )}
     </div>
   );
 }
