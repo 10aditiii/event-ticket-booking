@@ -50,25 +50,30 @@ export class BookingService {
    */
   cancel(userId: number, bookingId: number): BookingRecord {
     return this.inTransaction(() => {
-      const booking = this.bookings.findById(bookingId);
-      if (!booking) {
-        throw new NotFoundError('Booking not found');
-      }
-      if (booking.userId !== userId) {
-        throw new ForbiddenError('You can only cancel your own bookings');
-      }
-      if (booking.status === 'cancelled') {
-        throw new ConflictError('Booking is already cancelled');
-      }
-      const event = this.eventService.getById(booking.eventId);
-      if (hasStarted(event, this.now())) {
-        throw new ConflictError('Event has already started');
-      }
+      const booking = this.getCancellableBooking(userId, bookingId);
 
       const cancelled = this.bookings.markCancelled(bookingId, this.now().toISOString());
       this.events.releaseSeats(booking.eventId, booking.tickets);
       return cancelled;
     });
+  }
+
+  /** Loads a booking and checks every cancellation rule, in the order a user would expect. */
+  private getCancellableBooking(userId: number, bookingId: number): BookingRecord {
+    const booking = this.bookings.findById(bookingId);
+    if (!booking) {
+      throw new NotFoundError('Booking not found');
+    }
+    if (booking.userId !== userId) {
+      throw new ForbiddenError('You can only cancel your own bookings');
+    }
+    if (booking.status === 'cancelled') {
+      throw new ConflictError('Booking is already cancelled');
+    }
+    if (hasStarted(this.eventService.getById(booking.eventId), this.now())) {
+      throw new ConflictError('Event has already started');
+    }
+    return booking;
   }
 
   /** The user's own bookings, newest first. */
