@@ -5,6 +5,7 @@ import { AuthService } from './auth/auth.service';
 import { TokenService } from './auth/token.service';
 import { createAuthRouter } from './auth/auth.routes';
 import { errorHandler } from './middleware/error-handler';
+import { createAuthenticate } from './middleware/authenticate';
 
 /** Everything the app needs from the outside world. */
 export interface AppDependencies {
@@ -24,6 +25,9 @@ export function createApp({ db, jwtSecret }: AppDependencies): Express {
   const tokenService = new TokenService(jwtSecret);
   const authService = new AuthService(userRepository, tokenService);
 
+  // Reusable middleware: put it in front of any route that needs a logged-in user.
+  const authenticate = createAuthenticate(authService);
+
   const app = express();
   app.use(express.json()); // parse JSON request bodies into req.body
 
@@ -31,7 +35,7 @@ export function createApp({ db, jwtSecret }: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api/auth', createAuthRouter(authService));
+  app.use('/api/auth', createAuthRouter(authService, authenticate));
 
   // Must be registered LAST so it can catch errors from every route above.
   app.use(errorHandler);
