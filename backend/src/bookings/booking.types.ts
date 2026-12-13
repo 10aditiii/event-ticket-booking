@@ -1,3 +1,5 @@
+import { fromCents } from '../shared/money';
+
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 /** A booking as the application stores it (money in cents). */
@@ -11,4 +13,30 @@ export interface BookingRecord {
   status: BookingStatus;
   bookedAt: string;
   cancelledAt: string | null;
+}
+
+/** A booking as the API sends it to clients: total in normal currency units. */
+export interface BookingDto {
+  id: number;
+  eventId: number;
+  userId: number;
+  tickets: number;
+  totalPrice: number;
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+}
+
+/** Converts the stored booking into the shape the API returns. */
+export function toBookingDto(booking: BookingRecord): BookingDto {
+  return {
+    id: booking.id,
+    eventId: booking.eventId,
+    userId: booking.userId,
+    tickets: booking.tickets,
+    totalPrice: fromCents(booking.totalPriceCents),
+    status: booking.status,
+    bookedAt: booking.bookedAt,
+    cancelledAt: booking.cancelledAt,
+  };
 }

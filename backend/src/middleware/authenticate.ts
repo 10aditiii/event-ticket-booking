@@ -1,5 +1,6 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { AuthService } from '../auth/auth.service';
+import type { PublicUser } from '../users/user.types';
 import { UnauthorizedError } from '../errors/app-error';
 
 /**
@@ -17,4 +18,16 @@ export function createAuthenticate(authService: AuthService): RequestHandler {
     req.user = authService.authenticate(token);
     next();
   };
+}
+
+/**
+ * Returns the logged-in user for a request that has passed `authenticate`.
+ * Throws 401 if called on a route that forgot to use `authenticate`,
+ * so handlers never have to deal with "maybe undefined".
+ */
+export function currentUser(req: Request): PublicUser {
+  if (!req.user) {
+    throw new UnauthorizedError('Authentication required');
+  }
+  return req.user;
 }
