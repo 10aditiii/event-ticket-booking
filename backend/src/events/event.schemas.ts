@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EVENT_CATEGORIES } from './event.types';
+import { requiredText } from '../validation/fields';
 
 /** Rules for the POST /api/events request body. */
 export const createEventSchema = z.object({
@@ -8,16 +9,8 @@ export const createEventSchema = z.object({
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9-]{3,20}$/, 'Code must be 3-20 letters, numbers or hyphens'),
-  name: z
-    .string({ error: 'Name is required' })
-    .trim()
-    .min(1, 'Name is required')
-    .max(120, 'Name must be at most 120 characters'),
-  venue: z
-    .string({ error: 'Venue is required' })
-    .trim()
-    .min(1, 'Venue is required')
-    .max(120, 'Venue must be at most 120 characters'),
+  name: requiredText('Name', 120),
+  venue: requiredText('Venue', 120),
   category: z.enum(EVENT_CATEGORIES, {
     error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}`,
   }),
