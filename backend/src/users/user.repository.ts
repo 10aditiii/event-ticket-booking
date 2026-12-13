@@ -45,4 +45,13 @@ export class UserRepository {
 
     return toUser(row);
   }
+
+  /** Returns the user with this email, or undefined if there is none. */
+  findByEmail(email: string): User | undefined {
+    const row = this.db.prepare('SELECT * FROM users WHERE email = ?').get(email) as
+      | UserRow
+      | undefined;
+
+    return row ? toUser(row) : undefined;
+  }
 }
