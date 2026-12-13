@@ -69,4 +69,35 @@ export class EventRepository {
 
     return rows.map(toEventRecord);
   }
+
+  /** Returns the event with this id, or undefined if there is none. */
+  findById(id: number): EventRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM events WHERE id = ?').get(id) as
+      | EventRow
+      | undefined;
+
+    return row ? toEventRecord(row) : undefined;
+  }
+
+  /** Saves every editable column of the event and returns the stored result. */
+  update(event: EventRecord): EventRecord {
+    const row = this.db
+      .prepare(
+        `UPDATE events
+         SET code = ?, name = ?, venue = ?, category = ?, starts_at = ?, price_cents = ?
+         WHERE id = ?
+         RETURNING *`,
+      )
+      .get(
+        event.code,
+        event.name,
+        event.venue,
+        event.category,
+        event.startsAt,
+        event.priceCents,
+        event.id,
+      ) as EventRow;
+
+    return toEventRecord(row);
+  }
 }

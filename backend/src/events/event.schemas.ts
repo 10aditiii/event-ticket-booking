@@ -34,3 +34,23 @@ export const createEventSchema = z.object({
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+/**
+ * Rules for the PUT /api/events/:id request body: the same fields as create,
+ * all optional, except seatsAvailable, which is silently dropped because seats
+ * only change through add-seats and bookings.
+ */
+export const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .refine((fields) => Object.keys(fields).length > 0, 'Provide at least one field to update');
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+/** Rules for the :id part of URLs like /api/events/42. */
+export const idParamSchema = z.object({
+  id: z.coerce
+    .number({ error: 'Id must be a positive whole number' })
+    .int('Id must be a positive whole number')
+    .positive('Id must be a positive whole number'),
+});

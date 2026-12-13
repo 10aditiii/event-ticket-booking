@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { EventService } from './event.service';
-import { createEventSchema } from './event.schemas';
+import { createEventSchema, idParamSchema, updateEventSchema } from './event.schemas';
 import { validate } from '../validation/validate';
 import { requireAdmin } from '../middleware/require-admin';
 import { toEventDto } from './event.types';
@@ -22,6 +22,13 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
     const input = validate(createEventSchema, req.body);
     const event = eventService.create(input);
     res.status(201).json({ event: toEventDto(event) });
+  });
+
+  router.put('/:id', requireAdmin, (req, res) => {
+    const { id } = validate(idParamSchema, req.params);
+    const changes = validate(updateEventSchema, req.body);
+    const event = eventService.update(id, changes);
+    res.json({ event: toEventDto(event) });
   });
 
   return router;
