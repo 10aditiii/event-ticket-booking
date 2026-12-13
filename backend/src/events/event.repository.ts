@@ -181,4 +181,10 @@ export class EventRepository {
 
     return toEventRecord(row);
   }
+
+  /** How many events exist in total (past and upcoming). */
+  count(): number {
+    const row = this.db.prepare('SELECT COUNT(*) AS count FROM events').get() as { count: number };
+    return row.count;
+  }
 }
