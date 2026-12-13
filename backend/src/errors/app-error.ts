@@ -40,3 +40,10 @@ export class UnauthorizedError extends AppError {
     super(401, message);
   }
 }
+
+/** 403: the caller is authenticated but not allowed to do this. */
+export class ForbiddenError extends AppError {
+  constructor(message: string) {
+    super(403, message);
+  }
+}
