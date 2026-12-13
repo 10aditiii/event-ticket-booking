@@ -2,6 +2,7 @@ import express, { Express } from 'express';
 import type { DB } from './db/database';
 import { UserRepository } from './users/user.repository';
 import { AuthService } from './auth/auth.service';
+import { TokenService } from './auth/token.service';
 import { createAuthRouter } from './auth/auth.routes';
 import { errorHandler } from './middleware/error-handler';
 
@@ -20,7 +21,8 @@ export interface AppDependencies {
 export function createApp({ db, jwtSecret }: AppDependencies): Express {
   // Data access → business logic
   const userRepository = new UserRepository(db);
-  const authService = new AuthService(userRepository, jwtSecret);
+  const tokenService = new TokenService(jwtSecret);
+  const authService = new AuthService(userRepository, tokenService);
 
   const app = express();
   app.use(express.json()); // parse JSON request bodies into req.body

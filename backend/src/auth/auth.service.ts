@@ -1,8 +1,8 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { ConflictError, UnauthorizedError } from '../errors/app-error';
 import type { UserRepository } from '../users/user.repository';
 import { toPublicUser, type PublicUser } from '../users/user.types';
+import type { TokenService } from './token.service';
 
 /** bcrypt cost factor: each +1 doubles the hashing work. */
 const BCRYPT_ROUNDS = 10;
@@ -23,11 +23,11 @@ export interface LoginResult {
   user: PublicUser;
 }
 
-/** Registration and login rules. Knows nothing about HTTP. */
+/** Registration and login rules. Knows nothing about HTTP or JWT internals. */
 export class AuthService {
   constructor(
     private readonly users: UserRepository,
-    private readonly jwtSecret: string,
+    private readonly tokens: TokenService,
   ) {}
 
   async register(input: RegisterInput): Promise<PublicUser> {
@@ -51,7 +51,6 @@ export class AuthService {
       throw new UnauthorizedError('Invalid email or password');
     }
 
-    const token = jwt.sign({}, this.jwtSecret, { subject: String(user.id), expiresIn: '24h' });
-    return { token, user: toPublicUser(user) };
+    return { token: this.tokens.issueFor(user.id), user: toPublicUser(user) };
   }
 }
