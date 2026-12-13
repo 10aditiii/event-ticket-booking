@@ -38,6 +38,17 @@ describe('Events page', () => {
     expect(within(musical).getByRole('button', { name: /sold out/i })).toBeDisabled();
   });
 
+  it('does not let events that have already started be booked', async () => {
+    // The list only holds upcoming events, but one can start while the page is open.
+    const startedEvent = { ...rockNight, id: 3, name: 'Early Show', startsAt: '2020-01-01T10:00:00.000Z' };
+    stubEvents([startedEvent]);
+    renderApp('/events');
+
+    const card = await screen.findByRole('article', { name: 'Early Show' });
+    expect(card).toHaveTextContent('Already started');
+    expect(within(card).getByRole('button', { name: /started/i })).toBeDisabled();
+  });
+
   it('says so when there are no upcoming events', async () => {
     stubEvents([]);
     renderApp('/events');
