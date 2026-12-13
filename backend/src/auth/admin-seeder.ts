@@ -1,11 +1,8 @@
-import bcrypt from 'bcryptjs';
 import type { UserRepository } from '../users/user.repository';
 import { toPublicUser, type PublicUser } from '../users/user.types';
 import { validate } from '../validation/validate';
 import { registerSchema } from './auth.schemas';
-
-/** bcrypt cost factor: each +1 doubles the hashing work. */
-const BCRYPT_ROUNDS = 10;
+import { hashPassword } from './password';
 
 export interface SeedAdminInput {
   name: string;
@@ -36,7 +33,7 @@ export async function seedAdmin(
   const existing = users.findByEmail(input.email);
 
   if (!existing) {
-    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const passwordHash = await hashPassword(input.password);
     const user = users.create({ name: input.name, email: input.email, passwordHash, role: 'admin' });
     return { status: 'created', user: toPublicUser(user) };
   }

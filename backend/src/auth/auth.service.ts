@@ -1,11 +1,8 @@
-import bcrypt from 'bcryptjs';
 import { ConflictError, UnauthorizedError } from '../errors/app-error';
 import type { UserRepository } from '../users/user.repository';
 import { toPublicUser, type PublicUser } from '../users/user.types';
 import type { TokenService } from './token.service';
-
-/** bcrypt cost factor: each +1 doubles the hashing work. */
-const BCRYPT_ROUNDS = 10;
+import { hashPassword, verifyPassword } from './password';
 
 export interface RegisterInput {
   name: string;
@@ -36,14 +33,14 @@ export class AuthService {
       throw new ConflictError('Email is already registered');
     }
 
-    const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+    const passwordHash = await hashPassword(input.password);
     const user = this.users.create({ name: input.name, email: input.email, passwordHash });
     return toPublicUser(user);
   }
 
   async login(input: LoginInput): Promise<LoginResult> {
     const user = this.users.findByEmail(input.email);
-    const passwordMatches = user !== undefined && (await bcrypt.compare(input.password, user.passwordHash));
+    const passwordMatches = user !== undefined && (await verifyPassword(input.password, user.passwordHash));
 
     // Same message for "no such email" and "wrong password", so attackers
     // cannot use the login form to discover which emails are registered.
