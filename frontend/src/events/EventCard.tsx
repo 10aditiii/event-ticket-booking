@@ -11,6 +11,7 @@ interface EventCardProps {
 /** One event in the grid. aria-label lets tests and screen readers find a card by event name. */
 export function EventCard({ event, onBook }: EventCardProps) {
   const soldOut = event.seatsAvailable === 0;
+  const started = new Date(event.startsAt) <= new Date();
   const style = categoryStyles[event.category];
 
   return (
@@ -30,11 +31,11 @@ export function EventCard({ event, onBook }: EventCardProps) {
           <div>
             <p className="text-xl font-bold text-indigo-700">{formatPrice(event.price)}</p>
             <p className={`text-xs font-medium ${soldOut ? 'text-red-600' : event.seatsAvailable <= 10 ? 'text-amber-600' : 'text-slate-500'}`}>
-              {soldOut ? 'Sold out' : `${event.seatsAvailable} seats left`}
+              {started ? 'Already started' : soldOut ? 'Sold out' : `${event.seatsAvailable} seats left`}
             </p>
           </div>
-          <Button disabled={soldOut} onClick={() => onBook?.(event)}>
-            {soldOut ? 'Sold out' : 'Book'}
+          <Button disabled={soldOut || started} onClick={() => onBook?.(event)}>
+            {started ? 'Started' : soldOut ? 'Sold out' : 'Book'}
           </Button>
         </div>
       </div>
