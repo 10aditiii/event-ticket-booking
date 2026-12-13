@@ -4,8 +4,17 @@ import type { CreateEventInput } from './event.schemas';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Sample events, scheduled a number of days after "now" so they are always upcoming. */
-const DEMO_EVENTS: (Omit<CreateEventInput, 'startsAt'> & { daysFromNow: number; hourUtc: number })[] = [
+/** A sample event, scheduled relative to "now" so it is always upcoming. */
+type DemoEvent = Omit<CreateEventInput, 'startsAt'> & { daysFromNow: number; hourUtc: number };
+
+/** The moment `days` days after `now`, at the given hour (UTC). */
+function daysFromNowAt(now: Date, days: number, hourUtc: number): string {
+  const start = new Date(now.getTime() + days * DAY_MS);
+  start.setUTCHours(hourUtc, 0, 0, 0);
+  return start.toISOString();
+}
+
+const DEMO_EVENTS: DemoEvent[] = [
   { code: 'ROCK-NIGHT', name: 'Rock Night Live', venue: 'City Arena', category: 'concert', price: 1499, seatsAvailable: 250, daysFromNow: 7, hourUtc: 14 },
   { code: 'JAZZ-EVE', name: 'Jazz by the Lake', venue: 'Lakeside Amphitheatre', category: 'concert', price: 899, seatsAvailable: 120, daysFromNow: 12, hourUtc: 13 },
   { code: 'DEVCONF', name: 'DevConf India', venue: 'International Convention Centre', category: 'conference', price: 2999, seatsAvailable: 500, daysFromNow: 20, hourUtc: 4 },
@@ -27,9 +36,7 @@ export function seedDemoEvents(service: EventService, repository: EventRepositor
   }
 
   for (const { daysFromNow, hourUtc, ...event } of DEMO_EVENTS) {
-    const start = new Date(now.getTime() + daysFromNow * DAY_MS);
-    start.setUTCHours(hourUtc, 0, 0, 0);
-    service.create({ ...event, startsAt: start.toISOString() });
+    service.create({ ...event, startsAt: daysFromNowAt(now, daysFromNow, hourUtc) });
   }
 
   return DEMO_EVENTS.length;
