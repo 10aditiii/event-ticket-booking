@@ -1,9 +1,9 @@
 import request from 'supertest';
-import { createApp } from '../src/app';
+import { buildTestApp } from './helpers/testApp';
 
 describe('GET /api/health', () => {
   it('responds with 200 and { status: "ok" }', async () => {
-    const app = createApp();
+    const { app } = buildTestApp();
 
     const response = await request(app).get('/api/health');
 
