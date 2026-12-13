@@ -1,4 +1,5 @@
 import { fromCents } from '../shared/money';
+import type { EventCategory } from '../events/event.types';
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 
@@ -21,7 +22,7 @@ export interface BookedEventSummary {
   code: string;
   name: string;
   venue: string;
-  category: string;
+  category: EventCategory;
   startsAt: string;
 }
 
@@ -54,4 +55,13 @@ export function toBookingDto(booking: BookingRecord): BookingDto {
     bookedAt: booking.bookedAt,
     cancelledAt: booking.cancelledAt,
   };
+}
+
+/** A booking in the "My Bookings" response: the booking plus its event summary. */
+export interface MyBookingDto extends BookingDto {
+  event: BookedEventSummary;
+}
+
+export function toMyBookingDto(booking: BookingWithEvent): MyBookingDto {
+  return { ...toBookingDto(booking), event: booking.event };
 }

@@ -4,7 +4,7 @@ import { bookTicketsSchema } from './booking.schemas';
 import { validate } from '../validation/validate';
 import { idParamSchema } from '../validation/fields';
 import { currentUser } from '../middleware/authenticate';
-import { toBookingDto } from './booking.types';
+import { toBookingDto, toMyBookingDto } from './booking.types';
 
 /**
  * HTTP layer for bookings. Mounted at /api because its URLs live under
@@ -25,9 +25,7 @@ export function createBookingRouter(
 
   router.get('/bookings/me', authenticate, (req, res) => {
     const bookings = bookingService.listForUser(currentUser(req).id);
-    res.json({
-      bookings: bookings.map((booking) => ({ ...toBookingDto(booking), event: booking.event })),
-    });
+    res.json({ bookings: bookings.map(toMyBookingDto) });
   });
 
   return router;

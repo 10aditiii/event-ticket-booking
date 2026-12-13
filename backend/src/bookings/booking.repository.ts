@@ -1,4 +1,5 @@
 import type { DB } from '../db/database';
+import type { EventCategory } from '../events/event.types';
 import type { BookingRecord, BookingStatus, BookingWithEvent } from './booking.types';
 
 /** A row exactly as stored in SQLite (snake_case columns). */
@@ -23,6 +24,29 @@ function toBookingRecord(row: BookingRow): BookingRecord {
     status: row.status,
     bookedAt: row.booked_at,
     cancelledAt: row.cancelled_at,
+  };
+}
+
+/** A booking row joined with the columns of its event (prefixed event_). */
+interface BookingWithEventRow extends BookingRow {
+  event_code: string;
+  event_name: string;
+  event_venue: string;
+  event_category: EventCategory;
+  event_starts_at: string;
+}
+
+function toBookingWithEvent(row: BookingWithEventRow): BookingWithEvent {
+  return {
+    ...toBookingRecord(row),
+    event: {
+      id: row.event_id,
+      code: row.event_code,
+      name: row.event_name,
+      venue: row.event_venue,
+      category: row.event_category,
+      startsAt: row.event_starts_at,
+    },
   };
 }
 
@@ -65,24 +89,8 @@ export class BookingRepository {
          WHERE b.user_id = ?
          ORDER BY b.booked_at DESC, b.id DESC`,
       )
-      .all(userId) as (BookingRow & {
-      event_code: string;
-      event_name: string;
-      event_venue: string;
-      event_category: string;
-      event_starts_at: string;
-    })[];
+      .all(userId) as BookingWithEventRow[];
 
-    return rows.map((row) => ({
-      ...toBookingRecord(row),
-      event: {
-        id: row.event_id,
-        code: row.event_code,
-        name: row.event_name,
-        venue: row.event_venue,
-        category: row.event_category,
-        startsAt: row.event_starts_at,
-      },
-    }));
+    return rows.map(toBookingWithEvent);
   }
 }
