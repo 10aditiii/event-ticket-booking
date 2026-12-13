@@ -52,16 +52,41 @@ function blankAsMissing(value: unknown): unknown {
   return typeof value === 'string' && value.trim() === '' ? undefined : value;
 }
 
+/**
+ * A date filter: either a calendar date ("2030-03-05") or a full ISO date-time.
+ * A calendar date means the START of that day for `from` and the END of it for `to`
+ * (in UTC), so "from 5 March to 5 March" includes everything on 5 March.
+ */
+function dateFilter(boundary: 'startOfDay' | 'endOfDay') {
+  return z
+    .union([z.iso.date(), z.iso.datetime({ offset: true })], {
+      error: 'Must be a date (YYYY-MM-DD) or an ISO 8601 date-time',
+    })
+    .transform((value) => {
+      if (value.length === 10) {
+        return boundary === 'startOfDay' ? `${value}T00:00:00.000Z` : `${value}T23:59:59.999Z`;
+      }
+      return new Date(value).toISOString();
+    });
+}
+
 /** Rules for the query string of GET /api/events/search. Every filter is optional. */
-export const searchEventsSchema = z.object({
-  name: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
-  venue: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
-  category: z.preprocess(
-    blankAsMissing,
-    z
-      .enum(EVENT_CATEGORIES, { error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` })
-      .optional(),
-  ),
-});
+export const searchEventsSchema = z
+  .object({
+    name: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
+    venue: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
+    category: z.preprocess(
+      blankAsMissing,
+      z
+        .enum(EVENT_CATEGORIES, { error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` })
+        .optional(),
+    ),
+    from: z.preprocess(blankAsMissing, dateFilter('startOfDay').optional()),
+    to: z.preprocess(blankAsMissing, dateFilter('endOfDay').optional()),
+  })
+  .refine((filters) => !filters.from || !filters.to || filters.from <= filters.to, {
+    error: '"to" must be on or after "from"',
+    path: ['to'],
+  });
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

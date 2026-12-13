@@ -35,6 +35,10 @@ export interface EventSearchFilters {
   name?: string;
   venue?: string;
   category?: EventCategory;
+  /** Only events starting at or after this ISO moment. */
+  from?: string;
+  /** Only events starting at or before this ISO moment. */
+  to?: string;
 }
 
 /**
@@ -130,6 +134,8 @@ export class EventRepository {
     if (filters.name) where("name LIKE ? ESCAPE '\\'", `%${escapeLike(filters.name)}%`);
     if (filters.venue) where("venue LIKE ? ESCAPE '\\'", `%${escapeLike(filters.venue)}%`);
     if (filters.category) where('category = ?', filters.category);
+    if (filters.from) where('starts_at >= ?', filters.from);
+    if (filters.to) where('starts_at <= ?', filters.to);
 
     const rows = this.db
       .prepare(
