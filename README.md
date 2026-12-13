@@ -190,32 +190,40 @@ How the tests are written:
 
 ## My AI Usage
 
-### Tool used
-- **Claude (Anthropic)**, through Claude Code, as an AI pair programmer for the whole project.
+### Tools used
+I used two Claude sessions. Both are linked in [`prompts/`](prompts/README.md).
+1. **Claude Code** (a cloud session at claude.ai/code). This was the main session: planning, and generating most of the code.
+2. **Claude** (claude.ai chat). This was my hands-on helper on my Windows laptop, and a second reviewer.
 
-### How I used it
-- **Planning:** I shared the kata PDF and asked Claude for a phased plan: setup, database, auth, events, search, booking, cancellation, hardening, frontend, docs. I also asked for the Red-Green-Refactor cycles inside each phase.
-- **Pair programming on the early phases (1–4):** we worked in pair mode.
-  - Claude explained each step: the test to write, why it fails, the minimal code to pass, and what to refactor.
-  - I ran every command myself, pasted the output back, and we decided the next step together.
-  - This is how I learned the setup: TypeScript, Jest, Supertest, the layered architecture, JWT auth and bcrypt.
-- **Generating later phases (5 onwards):** to move faster, I asked Claude to write the remaining cycles in its own sandbox. It delivered each phase as a `git format-patch` file, with a separate Red, Green and Refactor commit per cycle.
-  - It checked that each patch applied cleanly and that all tests passed before sending it.
-  - It also wrote an explanation document for every phase: what each cycle does and why, the design decisions, and interview notes.
-  - I applied the patches with `git am`, re-ran the tests locally, and read the explanations to understand the code.
-- **Debugging:** when something failed, such as files nested in the wrong folder, a type error or a failing test, I pasted the error and Claude explained the cause and the fix.
-- **Docs:** Claude took the screenshots with Playwright, generated the test report, and drafted this README, which I reviewed.
+### How I used them
+- **Planning:** I gave Claude Code the kata PDF and asked for a phased plan with Red-Green-Refactor cycles inside each phase.
+- **Phases 1–4 (setup, health check, database, authentication) in pair mode:** I ran every command myself and pasted the output back.
+  - The Claude chat turned the steps into PowerShell commands.
+  - It helped me fix my own mistakes, such as files created in nested `backend/backend/` folders, files that were never saved, and a Red commit that was missing its test.
+  - It built cycle 4.2 as a patch for me.
+  - Claude Code built cycles 4.3–4.6 the same way.
+- **Phases 5–12 (events, search, booking, cancellation, hardening, the React frontend, screenshots, test report, README):**
+  - Claude Code wrote these in its own sandbox, using the hand-off prompt from the Claude chat.
+  - It delivered each phase as a `git format-patch` file with separate Red, Green and Refactor commits, checked that each patch applied cleanly and passed, and wrote an explanation file for each phase.
+  - I applied the patches with `git am`, ran the tests on my machine, and pushed.
+- **Review and enhancements:** after the project was finished, both sessions reviewed the repo against the PDF.
+  - Claude Code then built the enhancements I picked:
+    - Book disabled once an event has started,
+    - GitHub Actions CI,
+    - race tests for overselling and WAL mode for SQLite,
+    - styled admin dialogs,
+    - automatic logout when the session expires,
+    - one-command root scripts.
+  - When two concurrency tests timed out on my laptop, the Claude chat diagnosed it (slow bcrypt setup) and sent the fix.
 
 ### Commit attribution
-- Every commit where AI helped has the trailer `Co-authored-by: Claude <noreply@anthropic.com>`, as the kata asks.
-- The commit bodies say how the AI was used: "Written with Claude as an AI pair programmer." or "Done with Claude as an AI pair programmer."
+- Every commit where AI helped has the trailer `Co-authored-by: Claude <noreply@anthropic.com>`.
+- Commit bodies end with "Written with Claude as an AI pair programmer." or "Done with Claude as an AI pair programmer."
+- Commits where Claude wrote the code were made in its sandbox under my name and applied by me with `git am`. Claude has no write access to my GitHub account.
 
 ### Reflection
-- **Speed:** AI made me much faster at boilerplate (project setup, config, validation schemas, repetitive tests, Tailwind styling). That left more time for the interesting parts, like making seat booking safe under concurrency.
-- **Keeping the AI to TDD:** strict TDD kept the AI honest. Every behaviour had a failing test first, so I could check that generated code did what was asked and no more.
-- **Understanding the code:** the biggest risk was accepting code I did not understand. To avoid that, I:
-  - read every explanation document,
-  - re-ran the tests myself,
-  - asked "why" questions about decisions such as integer cents, the conditional `UPDATE` for seats, injecting a clock, and mocking only the API layer in UI tests.
-- **Prompts:** the raw, unedited chat history is in [`prompts/`](prompts/) for transparency.
-
+<!-- TODO (Aditi): rewrite this in your own words before submitting. The points below are prompts, not final text. -->
+- How did AI change your speed, and where did it slow you down (e.g. the Phase 1–3 setup mistakes)?
+- Handing whole phases to AI was faster, but it meant you had to study the code afterwards. What did you do to make sure you understand it?
+- How did strict TDD help you check AI-generated code?
+- What would you do differently next time?
