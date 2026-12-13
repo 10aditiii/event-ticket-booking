@@ -2,6 +2,7 @@ import request from 'supertest';
 import { buildTestApp } from '../helpers/testApp';
 import { bearer, loginAsAdmin, registerAndLogin } from '../helpers/auth';
 import { validEvent } from '../helpers/events';
+import { countRows } from '../helpers/db';
 
 describe('POST /api/events', () => {
   it('lets an admin create an event and returns it with an id', async () => {
@@ -59,7 +60,6 @@ describe('POST /api/events', () => {
 
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: 'Admin access required' });
-    const count = db.prepare('SELECT COUNT(*) AS count FROM events').get() as { count: number };
-    expect(count.count).toBe(0);
+    expect(countRows(db, 'events')).toBe(0);
   });
 });

@@ -2,6 +2,7 @@ import request from 'supertest';
 import { buildTestApp, fixedClock } from '../helpers/testApp';
 import { bearer, loginAsAdmin, registerAndLogin } from '../helpers/auth';
 import { createEvent } from '../helpers/events';
+import { countRows } from '../helpers/db';
 
 const NOW = '2030-01-01T12:00:00.000Z';
 
@@ -35,8 +36,7 @@ describe('DELETE /api/events/:id', () => {
 
     await deleteEvent(event.id);
 
-    const count = db.prepare('SELECT COUNT(*) AS count FROM bookings').get() as { count: number };
-    expect(count.count).toBe(0);
+    expect(countRows(db, 'bookings')).toBe(0);
   });
 
   it('returns 404 when the event does not exist', async () => {
@@ -63,7 +63,6 @@ describe('DELETE /api/events/:id', () => {
     const response = await deleteEvent(event.id, userToken);
 
     expect(response.status).toBe(403);
-    const count = db.prepare('SELECT COUNT(*) AS count FROM events').get() as { count: number };
-    expect(count.count).toBe(1);
+    expect(countRows(db, 'events')).toBe(1);
   });
 });

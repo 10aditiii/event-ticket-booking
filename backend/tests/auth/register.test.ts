@@ -3,11 +3,11 @@ import bcrypt from 'bcryptjs';
 import type { DB } from '../../src/db/database';
 import { buildTestApp } from '../helpers/testApp';
 import { testUser as validUser } from '../helpers/auth';
+import { countRows } from '../helpers/db';
 
 /** Counts rows in the users table, so we can prove nothing was saved. */
 function countUsers(db: DB): number {
-  const row = db.prepare('SELECT COUNT(*) AS count FROM users').get() as { count: number };
-  return row.count;
+  return countRows(db, 'users');
 }
 
 describe('POST /api/auth/register', () => {

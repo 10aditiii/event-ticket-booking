@@ -6,6 +6,7 @@ import { seedAdmin } from '../../src/auth/admin-seeder';
 import { ValidationError } from '../../src/errors/app-error';
 import { buildTestApp } from '../helpers/testApp';
 import { registerUser } from '../helpers/auth';
+import { countRows } from '../helpers/db';
 
 const adminInput = {
   name: 'Site Admin',
@@ -59,8 +60,7 @@ describe('seedAdmin', () => {
     const result = await seedAdmin(users, adminInput);
 
     expect(result.status).toBe('unchanged');
-    const count = db.prepare('SELECT COUNT(*) AS count FROM users').get() as { count: number };
-    expect(count.count).toBe(1);
+    expect(countRows(db, 'users')).toBe(1);
   });
 
   it('trims and lowercases the email, like registration does', async () => {

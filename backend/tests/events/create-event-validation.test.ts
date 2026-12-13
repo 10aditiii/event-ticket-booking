@@ -2,6 +2,7 @@ import request from 'supertest';
 import { buildTestApp, fixedClock } from '../helpers/testApp';
 import { bearer, loginAsAdmin } from '../helpers/auth';
 import { validEvent } from '../helpers/events';
+import { countRows } from '../helpers/db';
 
 /** Builds an app, logs in as admin, and returns a function that POSTs an event. */
 async function setUp(options: Parameters<typeof buildTestApp>[0] = {}) {
@@ -9,8 +10,7 @@ async function setUp(options: Parameters<typeof buildTestApp>[0] = {}) {
   const { token } = await loginAsAdmin(app, db);
   const createEvent = (body: object) =>
     request(app).post('/api/events').set('Authorization', bearer(token)).send(body);
-  const countEvents = () =>
-    (db.prepare('SELECT COUNT(*) AS count FROM events').get() as { count: number }).count;
+  const countEvents = () => countRows(db, 'events');
   return { createEvent, countEvents };
 }
 
