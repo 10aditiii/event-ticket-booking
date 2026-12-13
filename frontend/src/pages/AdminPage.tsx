@@ -3,9 +3,9 @@ import { eventsApi, type EventInput } from '../api/endpoints';
 import type { AppEvent } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../shared/errors';
-import { formatDateTime, formatPrice } from '../shared/format';
 import { Alert } from '../components/Alert';
 import { EventForm } from '../admin/EventForm';
+import { EventsTable } from '../admin/EventsTable';
 
 export function AdminPage() {
   const { token } = useAuth();
@@ -38,24 +38,7 @@ export function AdminPage() {
       {notice && <Alert kind="success">{notice}</Alert>}
       {error && <Alert>{error}</Alert>}
       <EventForm onSubmit={handleCreate} />
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th><th>Name</th><th>Starts</th><th>Price</th><th>Seats</th>
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((event) => (
-            <tr key={event.id}>
-              <td>{event.code}</td>
-              <td>{event.name}</td>
-              <td>{formatDateTime(event.startsAt)}</td>
-              <td>{formatPrice(event.price)}</td>
-              <td>{event.seatsAvailable}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <EventsTable events={events} />
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import type { EventInput } from '../api/endpoints';
-import type { EventCategory } from '../api/types';
 import { useSubmit } from '../shared/useSubmit';
 import { FormField } from '../components/FormField';
 import { SelectField } from '../components/SelectField';
@@ -8,16 +7,15 @@ import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { categoryOptions } from '../events/categories';
 
-const emptyForm = { code: '', name: '', venue: '', category: 'concert', startsAt: '', price: '', seatsAvailable: '' };
-type EventFormValues = typeof emptyForm;
+import { emptyEventForm, toEventInput, type EventFormValues } from './eventFormValues';
 
 interface EventFormProps {
   onSubmit: (input: EventInput) => Promise<void>;
 }
 
-/** The admin form for a new event. Inputs hold strings; they are converted only when sending. */
+/** The admin form for a new event. Inputs hold strings; toEventInput converts them when sending. */
 export function EventForm({ onSubmit }: EventFormProps) {
-  const [form, setForm] = useState<EventFormValues>(emptyForm);
+  const [form, setForm] = useState<EventFormValues>(emptyEventForm);
   const { error, submitting, run } = useSubmit();
 
   function field(key: keyof EventFormValues) {
@@ -29,19 +27,8 @@ export function EventForm({ onSubmit }: EventFormProps) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const saved = await run(() =>
-      onSubmit({
-        code: form.code,
-        name: form.name,
-        venue: form.venue,
-        category: form.category as EventCategory,
-        // A datetime-local value has no time zone, so the browser reads it as local time.
-        startsAt: new Date(form.startsAt).toISOString(),
-        price: Number(form.price),
-        seatsAvailable: Number(form.seatsAvailable),
-      }),
-    );
-    if (saved) setForm(emptyForm);
+    const saved = await run(() => onSubmit(toEventInput(form)));
+    if (saved) setForm(emptyEventForm);
   }
 
   return (
