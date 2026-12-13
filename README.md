@@ -1,5 +1,7 @@
 ﻿# 🎟️ TicketHive: Event Ticket Booking System
 
+[![CI](https://github.com/10aditiii/event-ticket-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/10aditiii/event-ticket-booking/actions/workflows/ci.yml)
+
 A full-stack event ticket booking app built with **Test-Driven Development** for the Incubyte TDD kata.
 
 - Users register, log in, browse and search upcoming events, book tickets and cancel their bookings.
@@ -108,6 +110,9 @@ Open http://localhost:5173. Vite forwards every `/api` request to the backend on
 - The **Admin** link appears only for admins.
 
 ### Running the tests
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
+
 
 ```bash
 cd backend;  npm test                 # 144 API tests
