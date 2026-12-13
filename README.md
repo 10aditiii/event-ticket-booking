@@ -73,6 +73,23 @@ The backend uses layers: **routes** (HTTP) → **services** (business rules) →
 ### Prerequisites
 - Node.js 22 or newer (the backend uses the built-in `process.loadEnvFile`), and npm.
 
+### Quick start (from the repository root)
+
+```bash
+npm run setup               # installs root, backend and frontend dependencies
+```
+
+Create `backend/.env` as described in step 1 below, then:
+
+```bash
+npm run seed:admin          # create the admin account
+npm run seed:demo           # optional: 8 sample events
+npm run dev                 # starts the API (port 3000) and the web app (port 5173) together
+npm test                    # runs the backend and frontend test suites
+```
+
+Steps 1 and 2 below do the same thing one app at a time.
+
 ### 1. Backend (API on http://localhost:3000)
 
 ```bash
@@ -112,7 +129,6 @@ Open http://localhost:5173. Vite forwards every `/api` request to the backend on
 ### Running the tests
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
-
 
 ```bash
 cd backend;  npm test                 # 144 API tests
