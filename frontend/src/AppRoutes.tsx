@@ -5,6 +5,7 @@ import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
 import { EventsPage } from './pages/EventsPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
+import { AdminPage } from './pages/AdminPage';
 
 export function AppRoutes() {
   return (
@@ -16,7 +17,7 @@ export function AppRoutes() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/bookings" element={<MyBookingsPage />} />
           <Route element={<ProtectedRoute adminOnly />}>
-            <Route path="/admin" element={<h1>Manage events</h1>} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>
       </Route>

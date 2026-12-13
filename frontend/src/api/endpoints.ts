@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { AppEvent, Booking, LoginResponse, MyBooking, User } from './types';
+import type { AppEvent, Booking, EventCategory, LoginResponse, MyBooking, User } from './types';
 
 export interface RegisterInput {
   name: string;
@@ -31,10 +31,23 @@ export interface EventFilters {
   maxPrice?: string;
 }
 
+/** The body for creating an event (POST /events). */
+export interface EventInput {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: string;
+  price: number;
+  seatsAvailable: number;
+}
+
 export const eventsApi = {
   list: (token: string) => apiRequest<{ events: AppEvent[] }>('/events', { token }),
   search: (token: string, filters: EventFilters) =>
     apiRequest<{ events: AppEvent[] }>(`/events/search?${new URLSearchParams({ ...filters })}`, { token }),
+  create: (token: string, input: EventInput) =>
+    apiRequest<{ event: AppEvent }>('/events', { method: 'POST', token, body: input }),
 };
 
 export const bookingsApi = {
