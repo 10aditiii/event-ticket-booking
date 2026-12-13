@@ -57,6 +57,11 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
   app.use('/api', createBookingRouter(bookingService, authenticate));
   app.use('/api/events', createEventRouter(eventService, authenticate));
 
+  // Any /api request that no router answered.
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Route not found' });
+  });
+
   // Must be registered LAST so it can catch errors from every route above.
   app.use(errorHandler);
 
