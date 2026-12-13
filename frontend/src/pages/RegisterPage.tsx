@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
-import { errorMessage } from '../shared/errors';
+import { useSubmit } from '../shared/useSubmit';
 import { AuthCard } from '../components/AuthCard';
 import { FormField } from '../components/FormField';
 import { Alert } from '../components/Alert';
@@ -11,8 +11,7 @@ export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', password: '' });
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const { error, submitting, run } = useSubmit();
 
   function update(field: keyof typeof form) {
     return (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value });
@@ -20,15 +19,7 @@ export function RegisterPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await register(form);
-      navigate('/events');
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSubmitting(false);
-    }
+    if (await run(() => register(form))) navigate('/events');
   }
 
   return (

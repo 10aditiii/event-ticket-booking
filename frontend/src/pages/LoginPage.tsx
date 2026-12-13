@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
-import { errorMessage } from '../shared/errors';
+import { useSubmit } from '../shared/useSubmit';
 import { AuthCard } from '../components/AuthCard';
 import { FormField } from '../components/FormField';
 import { Alert } from '../components/Alert';
@@ -12,20 +12,11 @@ export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const { error, submitting, run } = useSubmit();
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      await login(email, password);
-      navigate('/events');
-    } catch (caught) {
-      setError(errorMessage(caught));
-      setSubmitting(false);
-    }
+    if (await run(() => login(email, password))) navigate('/events');
   }
 
   return (
