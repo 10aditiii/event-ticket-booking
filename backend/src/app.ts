@@ -1,34 +1,32 @@
 import express, { Express } from 'express';
-import bcrypt from 'bcryptjs';
 import type { DB } from './db/database';
+import { UserRepository } from './users/user.repository';
+import { AuthService } from './auth/auth.service';
+import { createAuthRouter } from './auth/auth.routes';
 
 /** Everything the app needs from the outside world. */
 export interface AppDependencies {
   db: DB;
 }
 
+/**
+ * Builds the Express application.
+ * This is the "composition root": the one place where we create every
+ * repository and service and wire them together (manual dependency injection).
+ */
 export function createApp({ db }: AppDependencies): Express {
-  const app = express();
+  // Data access → business logic
+  const userRepository = new UserRepository(db);
+  const authService = new AuthService(userRepository);
 
-  // Parse JSON request bodies into req.body
-  app.use(express.json());
+  const app = express();
+  app.use(express.json()); // parse JSON request bodies into req.body
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
 
-  app.post('/api/auth/register', async (req, res) => {
-    const { name, email, password } = req.body;
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const result = db
-      .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-      .run(name, email, passwordHash);
-
-    res.status(201).json({
-      user: { id: Number(result.lastInsertRowid), name, email, role: 'user' },
-    });
-  });
+  app.use('/api/auth', createAuthRouter(authService));
 
   return app;
 }
