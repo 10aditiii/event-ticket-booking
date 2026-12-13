@@ -4,6 +4,7 @@ module.exports = {
   testEnvironment: 'node',    // backend tests run in Node (not a browser)
   roots: ['<rootDir>/tests'], // only look for tests inside /tests
   clearMocks: true,           // reset mocks between tests so they don't leak
+  testTimeout: 20000,         // bcrypt is slow on purpose: headroom for slower laptops and CI
   // Measure coverage of application code only (not entry points, scripts or type files).
   collectCoverageFrom: [
     'src/**/*.ts',

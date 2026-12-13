@@ -1,31 +1,39 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Express } from 'express';
 import { buildTestApp, fixedClock, TEST_JWT_SECRET } from '../helpers/testApp';
-import { registerAndLogin } from '../helpers/auth';
 import { insertEvent } from '../helpers/events';
 import { bookTickets } from '../helpers/bookings';
 import { countRows } from '../helpers/db';
 import { createApp } from '../../src/app';
 import { createDatabase, type DB } from '../../src/db/database';
 import { EventRepository } from '../../src/events/event.repository';
+import { UserRepository } from '../../src/users/user.repository';
+import { TokenService } from '../../src/auth/token.service';
 
 const NOW = '2030-01-01T12:00:00.000Z';
 const FUTURE = '2030-06-01T19:30:00.000Z';
 
-/** Registers `count` different users and returns their tokens. */
-async function registerUsers(app: Express, count: number): Promise<string[]> {
-  const tokens: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const { token } = await registerAndLogin(app, {
+/**
+ * Creates `count` different users straight in the database and returns a valid
+ * login token for each one.
+ *
+ * Going through the register/login API would run bcrypt twice per user, which
+ * is slow by design (20+ hashes for 10 users) and made these tests time out on
+ * slower machines. Registration and login have their own tests; here we only
+ * need logged-in users, so we skip the hashing.
+ */
+function createUsersWithTokens(db: DB, count: number): string[] {
+  const users = new UserRepository(db);
+  const tokens = new TokenService(TEST_JWT_SECRET);
+  return Array.from({ length: count }, (_, i) => {
+    const user = users.create({
       name: `Fan ${i}`,
       email: `fan${i}@example.com`,
-      password: 'secret123',
+      passwordHash: 'not-a-real-hash',
     });
-    tokens.push(token);
-  }
-  return tokens;
+    return tokens.issueFor(user.id);
+  });
 }
 
 function seatsLeft(db: DB, eventId: number): number {
@@ -43,7 +51,7 @@ describe('Concurrent bookings never oversell an event', () => {
   it('lets exactly 5 of 10 simultaneous one-ticket bookings through for 5 seats', async () => {
     const { app, db } = buildTestApp({ now: fixedClock(NOW) });
     const event = insertEvent(db, { code: 'LAST-SEATS', startsAt: FUTURE, seatsAvailable: 5 });
-    const tokens = await registerUsers(app, 10);
+    const tokens = createUsersWithTokens(db, 10);
 
     // All ten requests are in flight at the same time.
     const responses = await Promise.all(tokens.map((token) => bookTickets(app, token, event.id, 1)));
@@ -56,7 +64,7 @@ describe('Concurrent bookings never oversell an event', () => {
   it('accepts only one of three simultaneous 3-ticket bookings for 5 seats', async () => {
     const { app, db } = buildTestApp({ now: fixedClock(NOW) });
     const event = insertEvent(db, { code: 'BIG-GROUPS', startsAt: FUTURE, seatsAvailable: 5 });
-    const tokens = await registerUsers(app, 3);
+    const tokens = createUsersWithTokens(db, 3);
 
     const responses = await Promise.all(tokens.map((token) => bookTickets(app, token, event.id, 3)));
 
@@ -74,7 +82,7 @@ describe('Concurrent bookings never oversell an event', () => {
       const appA = createApp({ db: dbA, jwtSecret: TEST_JWT_SECRET, now: fixedClock(NOW) });
       const appB = createApp({ db: dbB, jwtSecret: TEST_JWT_SECRET, now: fixedClock(NOW) });
       const event = insertEvent(dbA, { code: 'TWO-SERVERS', startsAt: FUTURE, seatsAvailable: 4 });
-      const tokens = await registerUsers(appA, 8);
+      const tokens = createUsersWithTokens(dbA, 8);
 
       // Alternate the requests between the two "servers".
       const responses = await Promise.all(
@@ -94,7 +102,7 @@ describe('Concurrent bookings never oversell an event', () => {
   it('rejects a booking whose seats were taken between the check and the update, writing nothing', async () => {
     const { app, db } = buildTestApp({ now: fixedClock(NOW) });
     const event = insertEvent(db, { code: 'LOST-RACE', startsAt: FUTURE, seatsAvailable: 5 });
-    const [token] = await registerUsers(app, 1);
+    const [token] = createUsersWithTokens(db, 1);
     // Simulate another process winning the race: the conditional UPDATE matches no row.
     const reserve = jest.spyOn(EventRepository.prototype, 'reserveSeats').mockReturnValueOnce(false);
 
