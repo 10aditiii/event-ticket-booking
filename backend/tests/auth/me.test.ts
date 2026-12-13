@@ -1,19 +1,7 @@
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import type { Express } from 'express';
 import { buildTestApp, TEST_JWT_SECRET } from '../helpers/testApp';
-
-const credentials = {
-  email: 'test.user@example.com',
-  password: 'secret123',
-};
-
-/** Registers and logs in the standard test user; returns their token and id. */
-async function registerAndLogin(app: Express) {
-  await request(app).post('/api/auth/register').send({ name: 'Test User', ...credentials });
-  const response = await request(app).post('/api/auth/login').send(credentials);
-  return { token: response.body.token as string, userId: response.body.user.id as number };
-}
+import { registerAndLogin } from '../helpers/auth';
 
 describe('GET /api/auth/me (protected by the authenticate middleware)', () => {
   it('returns the logged-in user when given a valid Bearer token', async () => {

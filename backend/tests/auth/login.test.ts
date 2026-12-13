@@ -1,25 +1,12 @@
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
-import type { Express } from 'express';
 import { buildTestApp, TEST_JWT_SECRET } from '../helpers/testApp';
-
-const credentials = {
-  email: 'test.user@example.com',
-  password: 'secret123',
-};
-
-/** Registers the standard test user through the real API. */
-async function registerTestUser(app: Express) {
-  const response = await request(app)
-    .post('/api/auth/register')
-    .send({ name: 'Test User', ...credentials });
-  return response.body.user as { id: number };
-}
+import { registerUser, testCredentials as credentials } from '../helpers/auth';
 
 describe('POST /api/auth/login', () => {
   it('returns 200 with a token and the user (without password data)', async () => {
     const { app } = buildTestApp();
-    await registerTestUser(app);
+    await registerUser(app);
 
     const response = await request(app).post('/api/auth/login').send(credentials);
 
@@ -37,7 +24,7 @@ describe('POST /api/auth/login', () => {
 
   it('issues a JWT signed with the app secret, identifying the user and expiring in 24 hours', async () => {
     const { app } = buildTestApp();
-    const user = await registerTestUser(app);
+    const user = await registerUser(app);
 
     const response = await request(app).post('/api/auth/login').send(credentials);
 
@@ -49,7 +36,7 @@ describe('POST /api/auth/login', () => {
 
   it('accepts the email in any letter case and with surrounding spaces', async () => {
     const { app } = buildTestApp();
-    await registerTestUser(app);
+    await registerUser(app);
 
     const response = await request(app)
       .post('/api/auth/login')
@@ -60,7 +47,7 @@ describe('POST /api/auth/login', () => {
 
   it('returns 401 when the password is wrong', async () => {
     const { app } = buildTestApp();
-    await registerTestUser(app);
+    await registerUser(app);
 
     const response = await request(app)
       .post('/api/auth/login')

@@ -2,12 +2,7 @@ import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import type { DB } from '../../src/db/database';
 import { buildTestApp } from '../helpers/testApp';
-
-const validUser = {
-  name: 'Test User',
-  email: 'test.user@example.com',
-  password: 'secret123',
-};
+import { testUser as validUser } from '../helpers/auth';
 
 /** Counts rows in the users table, so we can prove nothing was saved. */
 function countUsers(db: DB): number {
