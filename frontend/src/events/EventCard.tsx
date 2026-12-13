@@ -2,6 +2,13 @@ import type { AppEvent } from '../api/types';
 import { formatDateTime, formatPrice } from '../shared/format';
 import { Button } from '../components/Button';
 import { categoryStyles } from './categories';
+import { availability, type Availability } from './availability';
+
+const toneClass: Record<Availability['tone'], string> = {
+  normal: 'text-slate-500',
+  low: 'text-amber-600',
+  unavailable: 'text-red-600',
+};
 
 interface EventCardProps {
   event: AppEvent;
@@ -10,8 +17,7 @@ interface EventCardProps {
 
 /** One event in the grid. aria-label lets tests and screen readers find a card by event name. */
 export function EventCard({ event, onBook }: EventCardProps) {
-  const soldOut = event.seatsAvailable === 0;
-  const started = new Date(event.startsAt) <= new Date();
+  const { canBook, buttonLabel, statusText, tone } = availability(event);
   const style = categoryStyles[event.category];
 
   return (
@@ -30,12 +36,10 @@ export function EventCard({ event, onBook }: EventCardProps) {
         <div className="mt-auto flex items-end justify-between pt-3">
           <div>
             <p className="text-xl font-bold text-indigo-700">{formatPrice(event.price)}</p>
-            <p className={`text-xs font-medium ${soldOut ? 'text-red-600' : event.seatsAvailable <= 10 ? 'text-amber-600' : 'text-slate-500'}`}>
-              {started ? 'Already started' : soldOut ? 'Sold out' : `${event.seatsAvailable} seats left`}
-            </p>
+            <p className={`text-xs font-medium ${toneClass[tone]}`}>{statusText}</p>
           </div>
-          <Button disabled={soldOut || started} onClick={() => onBook?.(event)}>
-            {started ? 'Started' : soldOut ? 'Sold out' : 'Book'}
+          <Button disabled={!canBook} onClick={() => onBook?.(event)}>
+            {buttonLabel}
           </Button>
         </div>
       </div>
