@@ -149,4 +149,9 @@ export class EventRepository {
 
     return rows.map(toEventRecord);
   }
+
+  /** Sets the number of seats available for an event. */
+  updateSeats(id: number, seatsAvailable: number): void {
+    this.db.prepare('UPDATE events SET seats_available = ? WHERE id = ?').run(seatsAvailable, id);
+  }
 }

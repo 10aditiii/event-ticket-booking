@@ -9,6 +9,9 @@ import { createAuthenticate } from './middleware/authenticate';
 import { EventRepository } from './events/event.repository';
 import { EventService } from './events/event.service';
 import { createEventRouter } from './events/event.routes';
+import { BookingRepository } from './bookings/booking.repository';
+import { BookingService } from './bookings/booking.service';
+import { createBookingRouter } from './bookings/booking.routes';
 
 /** Everything the app needs from the outside world. */
 export interface AppDependencies {
@@ -29,7 +32,14 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
   const userRepository = new UserRepository(db);
   const tokenService = new TokenService(jwtSecret);
   const authService = new AuthService(userRepository, tokenService);
-  const eventService = new EventService(new EventRepository(db), now);
+  const eventRepository = new EventRepository(db);
+  const eventService = new EventService(eventRepository, now);
+  const bookingService = new BookingService(
+    new BookingRepository(db),
+    eventRepository,
+    eventService,
+    now,
+  );
 
   // Reusable middleware: put it in front of any route that needs a logged-in user.
   const authenticate = createAuthenticate(authService);
@@ -42,6 +52,8 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
   });
 
   app.use('/api/auth', createAuthRouter(authService, authenticate));
+  // Bookings first: its /api/events/:id/book route must be found before the events router.
+  app.use('/api', createBookingRouter(bookingService, authenticate));
   app.use('/api/events', createEventRouter(eventService, authenticate));
 
   // Must be registered LAST so it can catch errors from every route above.
