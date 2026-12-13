@@ -11,6 +11,11 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
 
   // Every event route needs a logged-in user; admin-only routes add requireAdmin.
 
+  router.get('/', authenticate, (_req, res) => {
+    const events = eventService.listUpcoming();
+    res.json({ events: events.map(toEventDto) });
+  });
+
   router.post('/', authenticate, requireAdmin, (req, res) => {
     const input = validate(createEventSchema, req.body);
     const event = eventService.create(input);

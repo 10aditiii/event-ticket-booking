@@ -24,4 +24,9 @@ export class EventService {
     const { price, ...rest } = input;
     return this.events.create({ ...rest, priceCents: toCents(price) });
   }
+
+  /** All events that have not started yet, soonest first. */
+  listUpcoming(): EventRecord[] {
+    return this.events.findUpcoming(this.now().toISOString());
+  }
 }

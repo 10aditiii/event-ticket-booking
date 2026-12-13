@@ -60,4 +60,13 @@ export class EventRepository {
 
     return row ? toEventRecord(row) : undefined;
   }
+
+  /** Events starting after the given moment, soonest first. */
+  findUpcoming(after: string): EventRecord[] {
+    const rows = this.db
+      .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC, id ASC')
+      .all(after) as EventRow[];
+
+    return rows.map(toEventRecord);
+  }
 }
