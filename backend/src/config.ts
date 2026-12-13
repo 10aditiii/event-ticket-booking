@@ -20,13 +20,18 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+/** Where the SQLite database file lives (shared by the server and scripts). */
+export function getDatabasePath(): string {
+  return process.env.DATABASE_PATH ?? 'event-booking.db';
+}
+
 /** Everything the server needs to start, read from the environment. */
 export function loadConfig() {
   loadEnvFile();
 
   return {
     port: Number(process.env.PORT) || 3000,
-    databasePath: process.env.DATABASE_PATH ?? 'event-booking.db',
+    databasePath: getDatabasePath(),
     jwtSecret: requireEnv('JWT_SECRET'),
   };
 }

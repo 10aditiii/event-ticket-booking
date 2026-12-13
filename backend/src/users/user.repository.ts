@@ -61,4 +61,13 @@ export class UserRepository {
 
     return row ? toUser(row) : undefined;
   }
+
+  /** Changes a user's role and returns the updated user. */
+  updateRole(id: number, role: Role): User {
+    const row = this.db
+      .prepare('UPDATE users SET role = ? WHERE id = ? RETURNING *')
+      .get(role, id) as UserRow;
+
+    return toUser(row);
+  }
 }
