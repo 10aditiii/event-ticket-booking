@@ -176,3 +176,70 @@ describe('GET /api/events/search: date range', () => {
     ]);
   });
 });
+
+describe('GET /api/events/search: price range', () => {
+  it('returns events costing at least minPrice', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { minPrice: '900' })).toEqual([
+      'HAMLET', 'JAZZ-MAR', 'TECH-CONF',
+    ]);
+  });
+
+  it('returns events costing at most maxPrice', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { maxPrice: '750' })).toEqual(['ROCK-FEB', 'CUP-FINAL']);
+  });
+
+  it('combines minPrice and maxPrice into a range', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { minPrice: '700', maxPrice: '1000' })).toEqual([
+      'HAMLET', 'CUP-FINAL',
+    ]);
+  });
+
+  it('compares decimal prices exactly (no floating-point surprises)', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { minPrice: '499.99', maxPrice: '500.00' })).toEqual([
+      'ROCK-FEB',
+    ]);
+  });
+
+  it('works together with the other filters', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(
+      await searchCodes(app, token, { category: 'concert', maxPrice: '1000', from: '2030-01-15' }),
+    ).toEqual(['ROCK-FEB']);
+  });
+
+  it.each([
+    ['minPrice is not a number', 'minPrice=cheap', 'minPrice'],
+    ['maxPrice is negative', 'maxPrice=-5', 'maxPrice'],
+  ])('returns 400 when %s', async (_scenario, query, field) => {
+    const { app, token } = await setUpCatalogue();
+
+    const response = await request(app)
+      .get(`/api/events/search?${query}`)
+      .set('Authorization', bearer(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].field).toBe(field);
+  });
+
+  it('returns 400 when minPrice is greater than maxPrice', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    const response = await request(app)
+      .get('/api/events/search?minPrice=100&maxPrice=50')
+      .set('Authorization', bearer(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.details).toEqual([
+      { field: 'maxPrice', message: '"maxPrice" must be greater than or equal to "minPrice"' },
+    ]);
+  });
+});
