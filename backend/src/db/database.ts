@@ -9,7 +9,9 @@ export type DB = Database.Database;
  * @param filename Path to the database file, or ':memory:' for tests.
  */
 export function createDatabase(filename: string): DB {
-  const db = new Database(filename);
+  const db = new Database(filename, { timeout: 5000 });
+
+  db.pragma('journal_mode = WAL');
 
   // SQLite does NOT enforce foreign keys unless we switch them on per connection.
   db.pragma('foreign_keys = ON');
