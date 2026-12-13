@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './client';
+import { ApiError, apiRequest, onUnauthorized } from './client';
 
 /** Makes fetch return the given status and JSON body once. */
 function mockFetchResponse(status: number, body?: unknown) {
@@ -76,5 +76,39 @@ describe('apiRequest', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(0);
     expect(error.message).toBe('Could not reach the server. Is the backend running?');
+  });
+});
+
+describe('onUnauthorized', () => {
+  it('tells listeners when a logged-in request is rejected with 401 (e.g. the token expired)', async () => {
+    mockFetchResponse(401, { error: 'Invalid or expired token' });
+    const listener = vi.fn();
+    const stopListening = onUnauthorized(listener);
+
+    await expect(apiRequest('/events', { token: 'expired' })).rejects.toThrow('Invalid or expired token');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    stopListening();
+  });
+
+  it('stays quiet for a 401 without a token, such as a wrong password on login', async () => {
+    mockFetchResponse(401, { error: 'Invalid email or password' });
+    const listener = vi.fn();
+    const stopListening = onUnauthorized(listener);
+
+    await expect(apiRequest('/auth/login', { method: 'POST', body: {} })).rejects.toThrow();
+
+    expect(listener).not.toHaveBeenCalled();
+    stopListening();
+  });
+
+  it('stops calling a listener once it has unsubscribed', async () => {
+    mockFetchResponse(401, { error: 'Invalid or expired token' });
+    const listener = vi.fn();
+    onUnauthorized(listener)();
+
+    await expect(apiRequest('/events', { token: 'expired' })).rejects.toThrow();
+
+    expect(listener).not.toHaveBeenCalled();
   });
 });
