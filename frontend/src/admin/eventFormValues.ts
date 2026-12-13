@@ -1,5 +1,5 @@
 import type { EventInput } from '../api/endpoints';
-import type { EventCategory } from '../api/types';
+import type { AppEvent, EventCategory } from '../api/types';
 
 /** What the admin form holds: strings, exactly as typed into the inputs. */
 export const emptyEventForm = {
@@ -24,5 +24,25 @@ export function toEventInput(form: EventFormValues): EventInput {
     startsAt: new Date(form.startsAt).toISOString(),
     price: Number(form.price),
     seatsAvailable: Number(form.seatsAvailable),
+  };
+}
+
+/** ISO time → the "YYYY-MM-DDTHH:mm" local value a datetime-local input expects. */
+export function toLocalInputValue(iso: string): string {
+  const date = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Fills the form from an existing event, for editing. */
+export function toFormValues(event: AppEvent): EventFormValues {
+  return {
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    startsAt: toLocalInputValue(event.startsAt),
+    price: String(event.price),
+    seatsAvailable: String(event.seatsAvailable),
   };
 }

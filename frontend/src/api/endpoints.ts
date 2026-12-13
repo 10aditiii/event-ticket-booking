@@ -42,12 +42,21 @@ export interface EventInput {
   seatsAvailable: number;
 }
 
+/** The body for editing an event (PUT /events/:id). Seats change only through addSeats. */
+export type EventUpdate = Omit<EventInput, 'seatsAvailable'>;
+
 export const eventsApi = {
   list: (token: string) => apiRequest<{ events: AppEvent[] }>('/events', { token }),
   search: (token: string, filters: EventFilters) =>
     apiRequest<{ events: AppEvent[] }>(`/events/search?${new URLSearchParams({ ...filters })}`, { token }),
   create: (token: string, input: EventInput) =>
     apiRequest<{ event: AppEvent }>('/events', { method: 'POST', token, body: input }),
+  update: (token: string, eventId: number, changes: EventUpdate) =>
+    apiRequest<{ event: AppEvent }>(`/events/${eventId}`, { method: 'PUT', token, body: changes }),
+  remove: (token: string, eventId: number) =>
+    apiRequest<void>(`/events/${eventId}`, { method: 'DELETE', token }),
+  addSeats: (token: string, eventId: number, seats: number) =>
+    apiRequest<{ event: AppEvent }>(`/events/${eventId}/add-seats`, { method: 'POST', token, body: { seats } }),
 };
 
 export const bookingsApi = {
