@@ -166,6 +166,13 @@ export class EventRepository {
     return result.changes === 1;
   }
 
+  /** Gives seats back (e.g. when a booking is cancelled). */
+  releaseSeats(id: number, count: number): void {
+    this.db
+      .prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ?')
+      .run(count, id);
+  }
+
   /** Adds seats in one SQL statement and returns the updated event. */
   addSeats(id: number, count: number): EventRecord {
     const row = this.db

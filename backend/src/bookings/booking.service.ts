@@ -4,7 +4,7 @@ import type { EventRepository } from '../events/event.repository';
 import type { EventService } from '../events/event.service';
 import { hasStarted, type EventRecord } from '../events/event.types';
 import type { Transaction } from '../db/database';
-import { ConflictError } from '../errors/app-error';
+import { ConflictError, ForbiddenError, NotFoundError } from '../errors/app-error';
 
 /** Business rules for bookings. Knows nothing about HTTP. */
 export class BookingService {
@@ -41,6 +41,33 @@ export class BookingService {
         totalPriceCents: event.priceCents * tickets,
         bookedAt: this.now().toISOString(),
       });
+    });
+  }
+
+  /**
+   * Cancels a booking. Only its owner may do this, only once, and only before
+   * the event starts. The tickets go back to the event's seats.
+   */
+  cancel(userId: number, bookingId: number): BookingRecord {
+    return this.inTransaction(() => {
+      const booking = this.bookings.findById(bookingId);
+      if (!booking) {
+        throw new NotFoundError('Booking not found');
+      }
+      if (booking.userId !== userId) {
+        throw new ForbiddenError('You can only cancel your own bookings');
+      }
+      if (booking.status === 'cancelled') {
+        throw new ConflictError('Booking is already cancelled');
+      }
+      const event = this.eventService.getById(booking.eventId);
+      if (hasStarted(event, this.now())) {
+        throw new ConflictError('Event has already started');
+      }
+
+      const cancelled = this.bookings.markCancelled(bookingId, this.now().toISOString());
+      this.events.releaseSeats(booking.eventId, booking.tickets);
+      return cancelled;
     });
   }
 

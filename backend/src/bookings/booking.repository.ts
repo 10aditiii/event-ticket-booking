@@ -93,4 +93,26 @@ export class BookingRepository {
 
     return rows.map(toBookingWithEvent);
   }
+
+  /** Returns the booking with this id, or undefined if there is none. */
+  findById(id: number): BookingRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM bookings WHERE id = ?').get(id) as
+      | BookingRow
+      | undefined;
+
+    return row ? toBookingRecord(row) : undefined;
+  }
+
+  /** Marks a booking as cancelled at the given time and returns it. */
+  markCancelled(id: number, cancelledAt: string): BookingRecord {
+    const row = this.db
+      .prepare(
+        `UPDATE bookings SET status = 'cancelled', cancelled_at = ?
+         WHERE id = ?
+         RETURNING *`,
+      )
+      .get(cancelledAt, id) as BookingRow;
+
+    return toBookingRecord(row);
+  }
 }

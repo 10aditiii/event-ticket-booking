@@ -28,5 +28,11 @@ export function createBookingRouter(
     res.json({ bookings: bookings.map(toMyBookingDto) });
   });
 
+  router.post('/bookings/:id/cancel', authenticate, (req, res) => {
+    const { id } = validate(idParamSchema, req.params);
+    const booking = bookingService.cancel(currentUser(req).id, id);
+    res.json({ booking: toBookingDto(booking) });
+  });
+
   return router;
 }
