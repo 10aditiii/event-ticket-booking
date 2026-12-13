@@ -46,11 +46,3 @@ export const updateEventSchema = createEventSchema
   .refine((fields) => Object.keys(fields).length > 0, 'Provide at least one field to update');
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
-
-/** Rules for the :id part of URLs like /api/events/42. */
-export const idParamSchema = z.object({
-  id: z.coerce
-    .number({ error: 'Id must be a positive whole number' })
-    .int('Id must be a positive whole number')
-    .positive('Id must be a positive whole number'),
-});

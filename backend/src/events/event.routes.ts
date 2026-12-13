@@ -1,7 +1,8 @@
 import { Router, type RequestHandler } from 'express';
 import type { EventService } from './event.service';
-import { createEventSchema, idParamSchema, updateEventSchema } from './event.schemas';
+import { createEventSchema, updateEventSchema } from './event.schemas';
 import { validate } from '../validation/validate';
+import { idParamSchema } from '../validation/fields';
 import { requireAdmin } from '../middleware/require-admin';
 import { toEventDto } from './event.types';
 

@@ -22,3 +22,11 @@ export function emailAddress() {
     .toLowerCase()
     .pipe(z.email('Email must be a valid email address'));
 }
+
+/** Rules for the :id part of URLs like /api/events/42 (the text "42" becomes the number 42). */
+export const idParamSchema = z.object({
+  id: z.coerce
+    .number({ error: 'Id must be a positive whole number' })
+    .int('Id must be a positive whole number')
+    .positive('Id must be a positive whole number'),
+});

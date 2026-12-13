@@ -13,13 +13,8 @@ export class EventService {
   ) {}
 
   create(input: CreateEventInput): EventRecord {
-    if (new Date(input.startsAt) <= this.now()) {
-      throw new ValidationError([{ field: 'startsAt', message: 'Event must start in the future' }]);
-    }
-
-    if (this.events.findByCode(input.code)) {
-      throw new ConflictError('Event code already exists');
-    }
+    this.assertStartsInFuture(input.startsAt);
+    this.assertCodeAvailable(input.code);
 
     const { price, ...rest } = input;
     return this.events.create({ ...rest, priceCents: toCents(price) });
@@ -31,21 +26,9 @@ export class EventService {
   }
 
   update(id: number, changes: UpdateEventInput): EventRecord {
-    const existing = this.events.findById(id);
-    if (!existing) {
-      throw new NotFoundError('Event not found');
-    }
-
-    if (changes.startsAt !== undefined && new Date(changes.startsAt) <= this.now()) {
-      throw new ValidationError([{ field: 'startsAt', message: 'Event must start in the future' }]);
-    }
-
-    if (changes.code !== undefined) {
-      const owner = this.events.findByCode(changes.code);
-      if (owner && owner.id !== id) {
-        throw new ConflictError('Event code already exists');
-      }
-    }
+    const existing = this.getById(id);
+    if (changes.startsAt !== undefined) this.assertStartsInFuture(changes.startsAt);
+    if (changes.code !== undefined) this.assertCodeAvailable(changes.code, id);
 
     const { price, ...rest } = changes;
     return this.events.update({
@@ -53,5 +36,28 @@ export class EventService {
       ...rest,
       ...(price !== undefined && { priceCents: toCents(price) }),
     });
+  }
+
+  /** Returns the event, or throws NotFoundError (→ 404). */
+  getById(id: number): EventRecord {
+    const event = this.events.findById(id);
+    if (!event) {
+      throw new NotFoundError('Event not found');
+    }
+    return event;
+  }
+
+  private assertStartsInFuture(startsAt: string): void {
+    if (new Date(startsAt) <= this.now()) {
+      throw new ValidationError([{ field: 'startsAt', message: 'Event must start in the future' }]);
+    }
+  }
+
+  /** A code is available if no event uses it, or only the event being edited does. */
+  private assertCodeAvailable(code: string, editingEventId?: number): void {
+    const owner = this.events.findByCode(code);
+    if (owner && owner.id !== editingEventId) {
+      throw new ConflictError('Event code already exists');
+    }
   }
 }
