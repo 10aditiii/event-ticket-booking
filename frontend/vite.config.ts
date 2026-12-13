@@ -15,5 +15,7 @@ export default defineConfig({
     globals: true, // describe/it/expect without imports
     setupFiles: './src/test/setup.ts',
     css: false,
+    // Every test starts with fresh mocks: no call counts or fake replies leak between tests.
+    mockReset: true,
   },
 });
