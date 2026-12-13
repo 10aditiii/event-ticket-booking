@@ -17,3 +17,8 @@ export function formatPrice(amount: number): string {
 export function formatDateTime(iso: string): string {
   return dateFormat.format(new Date(iso));
 }
+
+/** pluralize(1, 'ticket') → "1 ticket"; pluralize(3, 'ticket') → "3 tickets" */
+export function pluralize(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}

@@ -3,6 +3,7 @@ import { bookingsApi, eventsApi } from '../api/endpoints';
 import type { AppEvent } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../shared/errors';
+import { pluralize } from '../shared/format';
 import { Alert } from '../components/Alert';
 import { EventCard } from '../events/EventCard';
 import { BookingDialog } from '../events/BookingDialog';
@@ -38,7 +39,7 @@ export function EventsPage() {
     const event = booking!;
     await bookingsApi.book(token!, event.id, tickets);
     setBooking(null);
-    setNotice(`Booked ${tickets} ticket${tickets === 1 ? '' : 's'} for ${event.name}`);
+    setNotice(`Booked ${pluralize(tickets, 'ticket')} for ${event.name}`);
     await showUpcoming();
   }
 
@@ -64,7 +65,7 @@ export function EventsPage() {
       {events && (
         <>
           <p className="text-sm font-medium text-slate-500">
-            {events.length === 0 ? 'No events found' : `${events.length} event${events.length === 1 ? '' : 's'} found`}
+            {events.length === 0 ? 'No events found' : `${pluralize(events.length, 'event')} found`}
           </p>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {events.map((event) => (
