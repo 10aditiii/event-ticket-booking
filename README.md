@@ -131,9 +131,9 @@ Open http://localhost:5173. Vite forwards every `/api` request to the backend on
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request.
 
 ```bash
-cd backend;  npm test                 # 144 API tests
+cd backend;  npm test                 # 150 API tests
 cd backend;  npm test -- --coverage   # with coverage (threshold enforced)
-cd frontend; npm test                 # 47 UI tests
+cd frontend; npm test                 # 53 UI tests
 cd frontend; npm run test:coverage
 cd frontend; npm run build            # type-check and production build
 ```
@@ -170,14 +170,15 @@ All routes are under `/api`. Every route except register and login needs `Author
 | **Booking confirmed**<br>![Booking confirmed](docs/screenshots/05-booking-confirmed.png) | **Search: sports events**<br>![Search](docs/screenshots/06-search.png) |
 | **My Bookings (one cancelled)**<br>![My bookings](docs/screenshots/07-my-bookings.png) | **Admin: manage events**<br>![Admin](docs/screenshots/08-admin.png) |
 | **Admin: edit an event**<br>![Admin edit](docs/screenshots/09-admin-edit.png) | **Mobile layout**<br>![Mobile](docs/screenshots/10-mobile-events.png) |
+| **Admin: add seats dialog**<br>![Add seats](docs/screenshots/11-admin-add-seats.png) | **Admin: delete confirmation**<br>![Delete](docs/screenshots/12-admin-delete.png) |
 
 ---
 
 ## Test report
 
-**Backend:** 144 / 144 tests pass, with about 99% statement and 94% branch coverage.
+**Backend:** 150 / 150 tests pass, with about 99.5% statement and 95% branch coverage. This includes race tests that fire simultaneous bookings at the last seats, also across two app instances sharing one database file.
 
-**Frontend:** 47 / 47 tests pass, with about 97% statement and 96% branch coverage.
+**Frontend:** 53 / 53 tests pass, with about 97% statement and 96% branch coverage.
 
 The full verbose output and coverage tables are in [docs/test-report.md](docs/test-report.md).
 
