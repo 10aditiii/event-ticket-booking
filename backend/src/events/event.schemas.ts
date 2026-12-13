@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EVENT_CATEGORIES } from './event.types';
-import { dateBoundary, optionalQuery, requiredText } from '../validation/fields';
+import { dateBoundary, optionalQuery, positiveWholeNumber, requiredText } from '../validation/fields';
 
 /** One of the supported categories, with a message listing them. */
 const categorySchema = z.enum(EVENT_CATEGORIES, {
@@ -80,8 +80,5 @@ export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
 
 /** Rules for the POST /api/events/:id/add-seats request body. */
 export const addSeatsSchema = z.object({
-  seats: z
-    .number({ error: 'Seats must be a number' })
-    .int('Seats must be a whole number')
-    .min(1, 'You must add at least 1 seat'),
+  seats: positiveWholeNumber('Seats', 'seat'),
 });

@@ -59,3 +59,11 @@ export function dateBoundary(boundary: 'startOfDay' | 'endOfDay') {
       return new Date(value).toISOString();
     });
 }
+
+/** A whole number of at least 1, e.g. tickets to book or seats to add. */
+export function positiveWholeNumber(label: string, unit: string) {
+  return z
+    .number({ error: `${label} must be a number` })
+    .int(`${label} must be a whole number`)
+    .min(1, `${label} must be at least 1 ${unit}`);
+}
