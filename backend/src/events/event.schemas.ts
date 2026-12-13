@@ -58,10 +58,24 @@ export const searchEventsSchema = z
     category: optionalQuery(categorySchema),
     from: optionalQuery(dateBoundary('startOfDay')),
     to: optionalQuery(dateBoundary('endOfDay')),
+    // Query values are text, so z.coerce turns "499.99" into the number 499.99.
+    minPrice: optionalQuery(
+      z.coerce.number({ error: 'Must be a number' }).min(0, 'Cannot be negative'),
+    ),
+    maxPrice: optionalQuery(
+      z.coerce.number({ error: 'Must be a number' }).min(0, 'Cannot be negative'),
+    ),
   })
   .refine((filters) => !filters.from || !filters.to || filters.from <= filters.to, {
     error: '"to" must be on or after "from"',
     path: ['to'],
-  });
+  })
+  .refine(
+    (filters) =>
+      filters.minPrice === undefined ||
+      filters.maxPrice === undefined ||
+      filters.minPrice <= filters.maxPrice,
+    { error: '"maxPrice" must be greater than or equal to "minPrice"', path: ['maxPrice'] },
+  );
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

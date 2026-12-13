@@ -39,6 +39,8 @@ export interface EventSearchFilters {
   from?: string;
   /** Only events starting at or before this ISO moment. */
   to?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
 }
 
 /**
@@ -136,6 +138,8 @@ export class EventRepository {
     if (filters.category) where('category = ?', filters.category);
     if (filters.from) where('starts_at >= ?', filters.from);
     if (filters.to) where('starts_at <= ?', filters.to);
+    if (filters.minPriceCents !== undefined) where('price_cents >= ?', filters.minPriceCents);
+    if (filters.maxPriceCents !== undefined) where('price_cents <= ?', filters.maxPriceCents);
 
     const rows = this.db
       .prepare(

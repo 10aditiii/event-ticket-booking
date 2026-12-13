@@ -22,7 +22,13 @@ export class EventService {
 
   /** Upcoming events matching the given filters (none = all upcoming), soonest first. */
   search(filters: SearchEventsInput): EventRecord[] {
-    return this.events.search({ ...filters, after: this.now().toISOString() });
+    const { minPrice, maxPrice, ...rest } = filters;
+    return this.events.search({
+      ...rest,
+      after: this.now().toISOString(),
+      minPriceCents: minPrice === undefined ? undefined : toCents(minPrice),
+      maxPriceCents: maxPrice === undefined ? undefined : toCents(maxPrice),
+    });
   }
 
   update(id: number, changes: UpdateEventInput): EventRecord {
