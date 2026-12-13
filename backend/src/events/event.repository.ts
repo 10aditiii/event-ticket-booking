@@ -150,8 +150,19 @@ export class EventRepository {
     return rows.map(toEventRecord);
   }
 
-  /** Sets the number of seats available for an event. */
-  updateSeats(id: number, seatsAvailable: number): void {
-    this.db.prepare('UPDATE events SET seats_available = ? WHERE id = ?').run(seatsAvailable, id);
+  /**
+   * Takes `count` seats away in a single SQL statement, but only if that many are free.
+   * Returns false (and changes nothing) if there were not enough seats.
+   * Doing the check inside the UPDATE means two bookings can never both take the last seat.
+   */
+  reserveSeats(id: number, count: number): boolean {
+    const result = this.db
+      .prepare(
+        `UPDATE events SET seats_available = seats_available - ?
+         WHERE id = ? AND seats_available >= ?`,
+      )
+      .run(count, id, count);
+
+    return result.changes === 1;
   }
 }

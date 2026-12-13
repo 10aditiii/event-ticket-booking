@@ -2,6 +2,8 @@ import type { BookingRepository } from './booking.repository';
 import type { BookingRecord } from './booking.types';
 import type { EventRepository } from '../events/event.repository';
 import type { EventService } from '../events/event.service';
+import type { EventRecord } from '../events/event.types';
+import type { Transaction } from '../db/database';
 import { ConflictError } from '../errors/app-error';
 
 /** Business rules for bookings. Knows nothing about HTTP. */
@@ -10,13 +12,37 @@ export class BookingService {
     private readonly bookings: BookingRepository,
     private readonly events: EventRepository,
     private readonly eventService: EventService,
+    private readonly inTransaction: Transaction,
     private readonly now: () => Date,
   ) {}
 
-  /** Books tickets for an event on behalf of a user. */
+  /**
+   * Books tickets for an event on behalf of a user.
+   * Seat reservation and the booking record are written in one transaction:
+   * either both happen or neither does.
+   */
   book(userId: number, eventId: number, tickets: number): BookingRecord {
-    const event = this.eventService.getById(eventId);
+    return this.inTransaction(() => {
+      const event = this.eventService.getById(eventId);
+      this.assertSeatsAvailable(event, tickets);
 
+      if (!this.events.reserveSeats(eventId, tickets)) {
+        // Only reachable if seats changed between the check above and the update.
+        throw new ConflictError('Not enough seats left');
+      }
+
+      return this.bookings.create({
+        userId,
+        eventId,
+        tickets,
+        totalPriceCents: event.priceCents * tickets,
+        bookedAt: this.now().toISOString(),
+      });
+    });
+  }
+
+  /** Throws a 409 with a helpful message if the event cannot supply `tickets` seats. */
+  private assertSeatsAvailable(event: EventRecord, tickets: number): void {
     if (event.seatsAvailable === 0) {
       throw new ConflictError('Event is sold out');
     }
@@ -24,15 +50,5 @@ export class BookingService {
       const seats = event.seatsAvailable === 1 ? 'seat' : 'seats';
       throw new ConflictError(`Only ${event.seatsAvailable} ${seats} left`);
     }
-
-    this.events.updateSeats(eventId, event.seatsAvailable - tickets);
-
-    return this.bookings.create({
-      userId,
-      eventId,
-      tickets,
-      totalPriceCents: event.priceCents * tickets,
-      bookedAt: this.now().toISOString(),
-    });
   }
 }

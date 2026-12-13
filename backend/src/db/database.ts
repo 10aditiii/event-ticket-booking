@@ -18,3 +18,13 @@ export function createDatabase(filename: string): DB {
 
   return db;
 }
+/** Runs a piece of work so that all of its database writes succeed or fail together. */
+export type Transaction = <T>(work: () => T) => T;
+
+/**
+ * Creates a Transaction runner for a database. If `work` throws, every write it
+ * made is rolled back, so the database is never left half-updated.
+ */
+export function createTransaction(db: DB): Transaction {
+  return (work) => db.transaction(work)();
+}

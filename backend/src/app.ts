@@ -1,5 +1,5 @@
 import express, { Express } from 'express';
-import type { DB } from './db/database';
+import { createTransaction, type DB } from './db/database';
 import { UserRepository } from './users/user.repository';
 import { AuthService } from './auth/auth.service';
 import { TokenService } from './auth/token.service';
@@ -38,6 +38,7 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
     new BookingRepository(db),
     eventRepository,
     eventService,
+    createTransaction(db),
     now,
   );
 
