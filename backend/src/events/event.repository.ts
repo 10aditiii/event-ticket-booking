@@ -1,0 +1,54 @@
+import type { DB } from '../db/database';
+import type { EventCategory, EventRecord } from './event.types';
+
+/** A row exactly as stored in SQLite (snake_case columns). */
+interface EventRow {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  starts_at: string;
+  price_cents: number;
+  seats_available: number;
+}
+
+function toEventRecord(row: EventRow): EventRecord {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    venue: row.venue,
+    category: row.category,
+    startsAt: row.starts_at,
+    priceCents: row.price_cents,
+    seatsAvailable: row.seats_available,
+  };
+}
+
+export type NewEvent = Omit<EventRecord, 'id'>;
+
+/** Data access for the events table. Contains SQL and nothing else. */
+export class EventRepository {
+  constructor(private readonly db: DB) {}
+
+  create(event: NewEvent): EventRecord {
+    const row = this.db
+      .prepare(
+        `INSERT INTO events (code, name, venue, category, starts_at, price_cents, seats_available)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         RETURNING *`,
+      )
+      .get(
+        event.code,
+        event.name,
+        event.venue,
+        event.category,
+        event.startsAt,
+        event.priceCents,
+        event.seatsAvailable,
+      ) as EventRow;
+
+    return toEventRecord(row);
+  }
+}
