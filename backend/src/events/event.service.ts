@@ -44,6 +44,15 @@ export class EventService {
     });
   }
 
+  /** Adds seats to an event that has not started yet. */
+  addSeats(id: number, seats: number): EventRecord {
+    const event = this.getById(id);
+    if (hasStarted(event, this.now())) {
+      throw new ConflictError('Event has already started');
+    }
+    return this.events.addSeats(id, seats);
+  }
+
   delete(id: number): void {
     this.getById(id); // 404 if it does not exist
     this.events.delete(id);

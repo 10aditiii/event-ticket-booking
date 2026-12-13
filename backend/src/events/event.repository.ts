@@ -165,4 +165,13 @@ export class EventRepository {
 
     return result.changes === 1;
   }
+
+  /** Adds seats in one SQL statement and returns the updated event. */
+  addSeats(id: number, count: number): EventRecord {
+    const row = this.db
+      .prepare('UPDATE events SET seats_available = seats_available + ? WHERE id = ? RETURNING *')
+      .get(count, id) as EventRow;
+
+    return toEventRecord(row);
+  }
 }

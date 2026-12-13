@@ -77,3 +77,11 @@ export const searchEventsSchema = z
   );
 
 export type SearchEventsInput = z.infer<typeof searchEventsSchema>;
+
+/** Rules for the POST /api/events/:id/add-seats request body. */
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats must be a number' })
+    .int('Seats must be a whole number')
+    .min(1, 'You must add at least 1 seat'),
+});
