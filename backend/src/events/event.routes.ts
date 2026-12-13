@@ -1,6 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { EventService } from './event.service';
-import { createEventSchema, updateEventSchema } from './event.schemas';
+import { createEventSchema, searchEventsSchema, updateEventSchema } from './event.schemas';
 import { validate } from '../validation/validate';
 import { idParamSchema } from '../validation/fields';
 import { requireAdmin } from '../middleware/require-admin';
@@ -16,6 +16,12 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
 
   router.get('/', (_req, res) => {
     const events = eventService.listUpcoming();
+    res.json({ events: events.map(toEventDto) });
+  });
+
+  router.get('/search', (req, res) => {
+    const filters = validate(searchEventsSchema, req.query);
+    const events = eventService.search(filters);
     res.json({ events: events.map(toEventDto) });
   });
 

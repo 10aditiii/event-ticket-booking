@@ -28,6 +28,23 @@ function toEventRecord(row: EventRow): EventRecord {
 
 export type NewEvent = Omit<EventRecord, 'id'>;
 
+/** Filters for EventRepository.search. Every field is optional except `after`. */
+export interface EventSearchFilters {
+  /** Only events starting strictly after this ISO moment (i.e. upcoming ones). */
+  after: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+}
+
+/**
+ * Escapes the LIKE wildcards % and _ (and the escape character itself),
+ * so user input is matched literally.
+ */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
 /** Data access for the events table. Contains SQL and nothing else. */
 export class EventRepository {
   constructor(private readonly db: DB) {}
@@ -104,5 +121,33 @@ export class EventRepository {
   /** Deletes the event (its bookings go too, via ON DELETE CASCADE). */
   delete(id: number): void {
     this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  }
+
+  /** Upcoming events matching every given filter, soonest first. */
+  search(filters: EventSearchFilters): EventRecord[] {
+    const conditions = ['starts_at > ?'];
+    const params: (string | number)[] = [filters.after];
+
+    if (filters.name) {
+      // LIKE is case-insensitive for ASCII letters in SQLite.
+      conditions.push("name LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLike(filters.name)}%`);
+    }
+    if (filters.venue) {
+      conditions.push("venue LIKE ? ESCAPE '\\'");
+      params.push(`%${escapeLike(filters.venue)}%`);
+    }
+    if (filters.category) {
+      conditions.push('category = ?');
+      params.push(filters.category);
+    }
+
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM events WHERE ${conditions.join(' AND ')} ORDER BY starts_at ASC, id ASC`,
+      )
+      .all(...params) as EventRow[];
+
+    return rows.map(toEventRecord);
   }
 }

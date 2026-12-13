@@ -46,3 +46,22 @@ export const updateEventSchema = createEventSchema
   .refine((fields) => Object.keys(fields).length > 0, 'Provide at least one field to update');
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+/** Treats a blank query value (?name=) the same as a missing one. */
+function blankAsMissing(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() === '' ? undefined : value;
+}
+
+/** Rules for the query string of GET /api/events/search. Every filter is optional. */
+export const searchEventsSchema = z.object({
+  name: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
+  venue: z.preprocess(blankAsMissing, z.string().trim().max(120).optional()),
+  category: z.preprocess(
+    blankAsMissing,
+    z
+      .enum(EVENT_CATEGORIES, { error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` })
+      .optional(),
+  ),
+});
+
+export type SearchEventsInput = z.infer<typeof searchEventsSchema>;

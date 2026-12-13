@@ -1,6 +1,6 @@
 import type { EventRepository } from './event.repository';
 import type { EventRecord } from './event.types';
-import type { CreateEventInput, UpdateEventInput } from './event.schemas';
+import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.schemas';
 import { toCents } from '../shared/money';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/app-error';
 
@@ -23,6 +23,11 @@ export class EventService {
   /** All events that have not started yet, soonest first. */
   listUpcoming(): EventRecord[] {
     return this.events.findUpcoming(this.now().toISOString());
+  }
+
+  /** Upcoming events matching the given filters, soonest first. */
+  search(filters: SearchEventsInput): EventRecord[] {
+    return this.events.search({ ...filters, after: this.now().toISOString() });
   }
 
   update(id: number, changes: UpdateEventInput): EventRecord {
