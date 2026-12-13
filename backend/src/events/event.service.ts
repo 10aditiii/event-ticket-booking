@@ -1,20 +1,14 @@
 import type { EventRepository } from './event.repository';
 import type { EventRecord } from './event.types';
 import type { CreateEventInput } from './event.schemas';
+import { toCents } from '../shared/money';
 
 /** Business rules for events. Knows nothing about HTTP. */
 export class EventService {
   constructor(private readonly events: EventRepository) {}
 
   create(input: CreateEventInput): EventRecord {
-    return this.events.create({
-      code: input.code,
-      name: input.name,
-      venue: input.venue,
-      category: input.category,
-      startsAt: input.startsAt,
-      priceCents: Math.round(input.price * 100),
-      seatsAvailable: input.seatsAvailable,
-    });
+    const { price, ...rest } = input;
+    return this.events.create({ ...rest, priceCents: toCents(price) });
   }
 }

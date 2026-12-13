@@ -1,3 +1,5 @@
+import { fromCents } from '../shared/money';
+
 /** The kinds of event the system supports. */
 export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
@@ -29,4 +31,18 @@ export interface EventDto {
   startsAt: string;
   price: number;
   seatsAvailable: number;
+}
+
+/** Converts the stored event into the shape the API returns. */
+export function toEventDto(event: EventRecord): EventDto {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    venue: event.venue,
+    category: event.category,
+    startsAt: event.startsAt,
+    price: fromCents(event.priceCents),
+    seatsAvailable: event.seatsAvailable,
+  };
 }
