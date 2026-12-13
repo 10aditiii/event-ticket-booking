@@ -2,18 +2,15 @@ import { screen, within } from '@testing-library/react';
 import { renderApp } from '../test/renderApp';
 import { adminUser, regularUser } from '../test/fixtures';
 import { authApi } from '../api/endpoints';
+import { logInAs, stubEvents } from '../test/session';
 import { ApiError } from '../api/client';
 
 vi.mock('../api/endpoints');
 
 beforeEach(() => {
   localStorage.clear();
+  stubEvents();
 });
-
-function logInAs(user = regularUser) {
-  localStorage.setItem('tickethive.token', 'stored-jwt');
-  vi.mocked(authApi.me).mockResolvedValue({ user });
-}
 
 describe('Session handling', () => {
   it('sends visitors who are not logged in to the login page', async () => {

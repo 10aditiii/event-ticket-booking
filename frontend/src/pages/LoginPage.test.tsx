@@ -2,12 +2,14 @@ import { screen } from '@testing-library/react';
 import { renderApp } from '../test/renderApp';
 import { regularUser } from '../test/fixtures';
 import { authApi } from '../api/endpoints';
+import { stubEvents } from '../test/session';
 import { ApiError } from '../api/client';
 
 vi.mock('../api/endpoints');
 
 beforeEach(() => {
   localStorage.clear();
+  stubEvents();
 });
 
 describe('Login page', () => {
