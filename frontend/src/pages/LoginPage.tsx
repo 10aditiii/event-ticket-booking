@@ -7,6 +7,8 @@ import { FormField } from '../components/FormField';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 
+const SESSION_EXPIRED_MESSAGE = 'Your session has expired. Please log in again.';
+
 export function LoginPage() {
   const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
@@ -33,8 +35,7 @@ export function LoginPage() {
         </>
       }
     >
-      {error && <Alert>{error}</Alert>}
-      {!error && sessionExpired && <Alert>Your session has expired. Please log in again.</Alert>}
+      {(error || sessionExpired) && <Alert>{error ?? SESSION_EXPIRED_MESSAGE}</Alert>}
       <FormField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <FormField label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       <Button type="submit" className="w-full" disabled={submitting}>

@@ -25,15 +25,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(() => token !== null);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // Any request rejected with 401 means the token no longer works: log out.
-  useEffect(
-    () =>
-      onUnauthorized(() => {
-        logout();
-        setSessionExpired(true);
-      }),
-    [],
-  );
+  // Any request rejected with 401 means the token no longer works.
+  // onUnauthorized returns its unsubscribe function, which React calls on unmount.
+  useEffect(() => onUnauthorized(expireSession), []);
 
   // On first load only, ask the server who the stored token belongs to.
   // (Later logins set the user directly, so this effect has no dependencies.)
@@ -73,6 +67,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStorage.clear();
     setToken(null);
     setUser(null);
+  }
+
+  /** Logs out because the token stopped working, so the login page can explain why. */
+  function expireSession() {
+    logout();
+    setSessionExpired(true);
   }
 
   return (
