@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { AppEvent, LoginResponse, User } from './types';
+import type { AppEvent, Booking, LoginResponse, User } from './types';
 
 export interface RegisterInput {
   name: string;
@@ -35,4 +35,9 @@ export const eventsApi = {
   list: (token: string) => apiRequest<{ events: AppEvent[] }>('/events', { token }),
   search: (token: string, filters: EventFilters) =>
     apiRequest<{ events: AppEvent[] }>(`/events/search?${new URLSearchParams({ ...filters })}`, { token }),
+};
+
+export const bookingsApi = {
+  book: (token: string, eventId: number, tickets: number) =>
+    apiRequest<{ booking: Booking }>(`/events/${eventId}/book`, { method: 'POST', token, body: { tickets } }),
 };
