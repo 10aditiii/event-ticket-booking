@@ -9,14 +9,16 @@ import { toEventDto } from './event.types';
 export function createEventRouter(eventService: EventService, authenticate: RequestHandler): Router {
   const router = Router();
 
-  // Every event route needs a logged-in user; admin-only routes add requireAdmin.
+  // Every event route needs a logged-in user, so authenticate once for the whole router.
+  // Admin-only routes add requireAdmin on top.
+  router.use(authenticate);
 
-  router.get('/', authenticate, (_req, res) => {
+  router.get('/', (_req, res) => {
     const events = eventService.listUpcoming();
     res.json({ events: events.map(toEventDto) });
   });
 
-  router.post('/', authenticate, requireAdmin, (req, res) => {
+  router.post('/', requireAdmin, (req, res) => {
     const input = validate(createEventSchema, req.body);
     const event = eventService.create(input);
     res.status(201).json({ event: toEventDto(event) });
