@@ -5,6 +5,7 @@ import { AuthService } from './auth/auth.service';
 import { TokenService } from './auth/token.service';
 import { createAuthRouter } from './auth/auth.routes';
 import { errorHandler } from './middleware/error-handler';
+import { notFound } from './middleware/not-found';
 import { createAuthenticate } from './middleware/authenticate';
 import { EventRepository } from './events/event.repository';
 import { EventService } from './events/event.service';
@@ -58,9 +59,7 @@ export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependen
   app.use('/api/events', createEventRouter(eventService, authenticate));
 
   // Any /api request that no router answered.
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Route not found' });
-  });
+  app.use('/api', notFound);
 
   // Must be registered LAST so it can catch errors from every route above.
   app.use(errorHandler);

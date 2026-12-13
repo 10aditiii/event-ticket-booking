@@ -1,6 +1,11 @@
 import type { ErrorRequestHandler } from 'express';
 import { AppError } from '../errors/app-error';
 
+/** True for the SyntaxError express.json() throws when a body is not valid JSON. */
+function isJsonParseError(error: unknown): boolean {
+  return (error as { type?: string } | null)?.type === 'entity.parse.failed';
+}
+
 /**
  * The single place where errors become HTTP responses.
  * Express recognises error-handling middleware by its FOUR parameters,
@@ -15,8 +20,7 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
 
-  // express.json() throws a SyntaxError with type 'entity.parse.failed' for broken JSON.
-  if (error?.type === 'entity.parse.failed') {
+  if (isJsonParseError(error)) {
     res.status(400).json({ error: 'Request body must be valid JSON' });
     return;
   }
