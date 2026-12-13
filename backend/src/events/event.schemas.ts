@@ -3,13 +3,41 @@ import { EVENT_CATEGORIES } from './event.types';
 
 /** Rules for the POST /api/events request body. */
 export const createEventSchema = z.object({
-  code: z.string(),
-  name: z.string(),
-  venue: z.string(),
-  category: z.enum(EVENT_CATEGORIES),
-  startsAt: z.string(),
-  price: z.number(),
-  seatsAvailable: z.number().int(),
+  code: z
+    .string({ error: 'Code is required' })
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{3,20}$/, 'Code must be 3-20 letters, numbers or hyphens'),
+  name: z
+    .string({ error: 'Name is required' })
+    .trim()
+    .min(1, 'Name is required')
+    .max(120, 'Name must be at most 120 characters'),
+  venue: z
+    .string({ error: 'Venue is required' })
+    .trim()
+    .min(1, 'Venue is required')
+    .max(120, 'Venue must be at most 120 characters'),
+  category: z.enum(EVENT_CATEGORIES, {
+    error: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}`,
+  }),
+  // Accepts "2030-06-01T19:30:00Z" or "2030-06-02T01:00:00+05:30"; always stored in UTC.
+  startsAt: z.iso
+    .datetime({ offset: true, error: 'Start date must be an ISO 8601 date-time, e.g. 2030-06-01T19:30:00Z' })
+    .transform((value) => new Date(value).toISOString()),
+  price: z
+    .number({ error: 'Price is required' })
+    .min(0, 'Price cannot be negative')
+    .max(1_000_000, 'Price must be at most 1,000,000')
+    .refine(
+      (value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6,
+      'Price can have at most 2 decimal places',
+    ),
+  seatsAvailable: z
+    .number({ error: 'Seats available is required' })
+    .int('Seats available must be a whole number')
+    .min(0, 'Seats available cannot be negative')
+    .max(100_000, 'Seats available must be at most 100,000'),
 });
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;

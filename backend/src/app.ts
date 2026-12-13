@@ -15,6 +15,8 @@ export interface AppDependencies {
   db: DB;
   /** Secret used to sign and verify JWTs. Must be long and random in production. */
   jwtSecret: string;
+  /** Clock used for time-based rules. Tests pass a fixed clock; defaults to the real time. */
+  now?: () => Date;
 }
 
 /**
@@ -22,12 +24,12 @@ export interface AppDependencies {
  * This is the "composition root": the one place where we create every
  * repository and service and wire them together (manual dependency injection).
  */
-export function createApp({ db, jwtSecret }: AppDependencies): Express {
+export function createApp({ db, jwtSecret, now = () => new Date() }: AppDependencies): Express {
   // Data access → business logic
   const userRepository = new UserRepository(db);
   const tokenService = new TokenService(jwtSecret);
   const authService = new AuthService(userRepository, tokenService);
-  const eventService = new EventService(new EventRepository(db));
+  const eventService = new EventService(new EventRepository(db), now);
 
   // Reusable middleware: put it in front of any route that needs a logged-in user.
   const authenticate = createAuthenticate(authService);

@@ -51,4 +51,13 @@ export class EventRepository {
 
     return toEventRecord(row);
   }
+
+  /** Returns the event with this code, or undefined if there is none. */
+  findByCode(code: string): EventRecord | undefined {
+    const row = this.db.prepare('SELECT * FROM events WHERE code = ?').get(code) as
+      | EventRow
+      | undefined;
+
+    return row ? toEventRecord(row) : undefined;
+  }
 }
