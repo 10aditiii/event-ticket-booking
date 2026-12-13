@@ -78,15 +78,6 @@ export class EventRepository {
     return row ? toEventRecord(row) : undefined;
   }
 
-  /** Events starting after the given moment, soonest first. */
-  findUpcoming(after: string): EventRecord[] {
-    const rows = this.db
-      .prepare('SELECT * FROM events WHERE starts_at > ? ORDER BY starts_at ASC, id ASC')
-      .all(after) as EventRow[];
-
-    return rows.map(toEventRecord);
-  }
-
   /** Returns the event with this id, or undefined if there is none. */
   findById(id: number): EventRecord | undefined {
     const row = this.db.prepare('SELECT * FROM events WHERE id = ?').get(id) as
@@ -125,22 +116,20 @@ export class EventRepository {
 
   /** Upcoming events matching every given filter, soonest first. */
   search(filters: EventSearchFilters): EventRecord[] {
-    const conditions = ['starts_at > ?'];
-    const params: (string | number)[] = [filters.after];
+    const conditions: string[] = [];
+    const params: (string | number)[] = [];
 
-    if (filters.name) {
-      // LIKE is case-insensitive for ASCII letters in SQLite.
-      conditions.push("name LIKE ? ESCAPE '\\'");
-      params.push(`%${escapeLike(filters.name)}%`);
-    }
-    if (filters.venue) {
-      conditions.push("venue LIKE ? ESCAPE '\\'");
-      params.push(`%${escapeLike(filters.venue)}%`);
-    }
-    if (filters.category) {
-      conditions.push('category = ?');
-      params.push(filters.category);
-    }
+    /** Adds one "column <operator> ?" condition with its value. */
+    const where = (condition: string, value: string | number) => {
+      conditions.push(condition);
+      params.push(value);
+    };
+
+    where('starts_at > ?', filters.after);
+    // LIKE is case-insensitive for ASCII letters in SQLite; ESCAPE makes \% and \_ literal.
+    if (filters.name) where("name LIKE ? ESCAPE '\\'", `%${escapeLike(filters.name)}%`);
+    if (filters.venue) where("venue LIKE ? ESCAPE '\\'", `%${escapeLike(filters.venue)}%`);
+    if (filters.category) where('category = ?', filters.category);
 
     const rows = this.db
       .prepare(

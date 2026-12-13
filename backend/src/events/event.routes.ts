@@ -14,8 +14,9 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
   // Admin-only routes add requireAdmin on top.
   router.use(authenticate);
 
+  // The plain list is simply a search with no filters.
   router.get('/', (_req, res) => {
-    const events = eventService.listUpcoming();
+    const events = eventService.search({});
     res.json({ events: events.map(toEventDto) });
   });
 

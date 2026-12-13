@@ -20,12 +20,7 @@ export class EventService {
     return this.events.create({ ...rest, priceCents: toCents(price) });
   }
 
-  /** All events that have not started yet, soonest first. */
-  listUpcoming(): EventRecord[] {
-    return this.events.findUpcoming(this.now().toISOString());
-  }
-
-  /** Upcoming events matching the given filters, soonest first. */
+  /** Upcoming events matching the given filters (none = all upcoming), soonest first. */
   search(filters: SearchEventsInput): EventRecord[] {
     return this.events.search({ ...filters, after: this.now().toISOString() });
   }
