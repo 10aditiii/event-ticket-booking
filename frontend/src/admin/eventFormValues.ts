@@ -1,4 +1,4 @@
-import type { EventInput } from '../api/endpoints';
+import type { EventInput, EventUpdate } from '../api/endpoints';
 import type { AppEvent, EventCategory } from '../api/types';
 
 /** What the admin form holds: strings, exactly as typed into the inputs. */
@@ -45,4 +45,9 @@ export function toFormValues(event: AppEvent): EventFormValues {
     price: String(event.price),
     seatsAvailable: String(event.seatsAvailable),
   };
+}
+
+/** Edits never send seats: those only change through "Add seats". */
+export function toEventUpdate({ seatsAvailable: _seats, ...changes }: EventInput): EventUpdate {
+  return changes;
 }

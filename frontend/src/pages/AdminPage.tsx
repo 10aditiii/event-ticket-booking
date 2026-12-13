@@ -8,6 +8,7 @@ import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { EventForm } from '../admin/EventForm';
 import { EventsTable } from '../admin/EventsTable';
+import { toEventUpdate } from '../admin/eventFormValues';
 
 export function AdminPage() {
   const { token } = useAuth();
@@ -40,11 +41,11 @@ export function AdminPage() {
     }
   }
 
+  /** Saves the form. Errors are left to EventForm so they appear next to the inputs. */
   async function handleSave(input: EventInput) {
     setNotice(null);
     if (editing) {
-      const { seatsAvailable: _seats, ...changes } = input;
-      const { event } = await eventsApi.update(token!, editing.id, changes);
+      const { event } = await eventsApi.update(token!, editing.id, toEventUpdate(input));
       setEditing(null);
       setNotice(`Updated ${event.name}`);
     } else {
@@ -86,6 +87,7 @@ export function AdminPage() {
         onSubmit={handleSave}
         onCancel={() => setEditing(null)}
       />
+      <h2 className="text-xl font-bold text-slate-900">Upcoming events</h2>
       <EventsTable
         events={events}
         actions={(event) => (
