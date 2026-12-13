@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { buildTestApp, fixedClock } from '../helpers/testApp';
 import { bearer, loginAsAdmin, registerAndLogin } from '../helpers/auth';
-import { createEvent } from '../helpers/events';
+import { createEvent, insertEvent } from '../helpers/events';
 import { countRows } from '../helpers/db';
 
 const NOW = '2030-01-01T12:00:00.000Z';
@@ -141,5 +141,52 @@ describe('POST /api/events/:id/book: ticket count rules', () => {
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({ error: 'Event is sold out' });
+  });
+});
+
+describe('POST /api/events/:id/book: event rules', () => {
+  it('returns 409 for an event that has already started, and saves nothing', async () => {
+    const { db, book } = await setUp();
+    const pastEvent = insertEvent(db, { code: 'YESTERDAY', startsAt: '2029-12-31T20:00:00.000Z' });
+
+    const response = await book({ tickets: 1 }, pastEvent.id);
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ error: 'Event has already started' });
+    expect(countRows(db, 'bookings')).toBe(0);
+  });
+
+  it('treats an event starting at this exact moment as started', async () => {
+    const { db, book } = await setUp();
+    const startingNow = insertEvent(db, { code: 'RIGHT-NOW', startsAt: NOW });
+
+    const response = await book({ tickets: 1 }, startingNow.id);
+
+    expect(response.status).toBe(409);
+  });
+
+  it('returns 404 when the event does not exist', async () => {
+    const { book } = await setUp();
+
+    const response = await book({ tickets: 1 }, 9999);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({ error: 'Event not found' });
+  });
+
+  it('returns 400 when the event id is not a positive whole number', async () => {
+    const { book } = await setUp();
+
+    const response = await book({ tickets: 1 }, 'abc');
+
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 401 without a token', async () => {
+    const { app, event } = await setUp();
+
+    const response = await request(app).post(`/api/events/${event.id}/book`).send({ tickets: 1 });
+
+    expect(response.status).toBe(401);
   });
 });
