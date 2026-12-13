@@ -1,5 +1,5 @@
 import type { DB } from '../db/database';
-import type { BookingRecord, BookingStatus } from './booking.types';
+import type { BookingRecord, BookingStatus, BookingWithEvent } from './booking.types';
 
 /** A row exactly as stored in SQLite (snake_case columns). */
 interface BookingRow {
@@ -52,5 +52,37 @@ export class BookingRepository {
       ) as BookingRow;
 
     return toBookingRecord(row);
+  }
+
+  /** All bookings of one user, newest first, each joined with its event. */
+  findByUserWithEvents(userId: number): BookingWithEvent[] {
+    const rows = this.db
+      .prepare(
+        `SELECT b.*, e.code AS event_code, e.name AS event_name, e.venue AS event_venue,
+                e.category AS event_category, e.starts_at AS event_starts_at
+         FROM bookings b
+         JOIN events e ON e.id = b.event_id
+         WHERE b.user_id = ?
+         ORDER BY b.booked_at DESC, b.id DESC`,
+      )
+      .all(userId) as (BookingRow & {
+      event_code: string;
+      event_name: string;
+      event_venue: string;
+      event_category: string;
+      event_starts_at: string;
+    })[];
+
+    return rows.map((row) => ({
+      ...toBookingRecord(row),
+      event: {
+        id: row.event_id,
+        code: row.event_code,
+        name: row.event_name,
+        venue: row.event_venue,
+        category: row.event_category,
+        startsAt: row.event_starts_at,
+      },
+    }));
   }
 }

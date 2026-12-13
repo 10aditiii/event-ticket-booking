@@ -15,6 +15,21 @@ export interface BookingRecord {
   cancelledAt: string | null;
 }
 
+/** The event details shown next to a booking in "My Bookings". */
+export interface BookedEventSummary {
+  id: number;
+  code: string;
+  name: string;
+  venue: string;
+  category: string;
+  startsAt: string;
+}
+
+/** A booking together with a summary of the event it is for. */
+export interface BookingWithEvent extends BookingRecord {
+  event: BookedEventSummary;
+}
+
 /** A booking as the API sends it to clients: total in normal currency units. */
 export interface BookingDto {
   id: number;

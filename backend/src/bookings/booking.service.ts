@@ -1,5 +1,5 @@
 import type { BookingRepository } from './booking.repository';
-import type { BookingRecord } from './booking.types';
+import type { BookingRecord, BookingWithEvent } from './booking.types';
 import type { EventRepository } from '../events/event.repository';
 import type { EventService } from '../events/event.service';
 import { hasStarted, type EventRecord } from '../events/event.types';
@@ -42,6 +42,11 @@ export class BookingService {
         bookedAt: this.now().toISOString(),
       });
     });
+  }
+
+  /** The user's own bookings, newest first. */
+  listForUser(userId: number): BookingWithEvent[] {
+    return this.bookings.findByUserWithEvents(userId);
   }
 
   /** Throws a 409 with a helpful message if the event cannot supply `tickets` seats. */

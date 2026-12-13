@@ -23,5 +23,12 @@ export function createBookingRouter(
     res.status(201).json({ booking: toBookingDto(booking) });
   });
 
+  router.get('/bookings/me', authenticate, (req, res) => {
+    const bookings = bookingService.listForUser(currentUser(req).id);
+    res.json({
+      bookings: bookings.map((booking) => ({ ...toBookingDto(booking), event: booking.event })),
+    });
+  });
+
   return router;
 }
