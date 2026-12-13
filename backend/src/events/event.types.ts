@@ -46,3 +46,11 @@ export function toEventDto(event: EventRecord): EventDto {
     seatsAvailable: event.seatsAvailable,
   };
 }
+
+/**
+ * True once an event's start time has been reached. An event starting at this
+ * exact moment counts as started (it can no longer be booked or moved into the past).
+ */
+export function hasStarted(event: Pick<EventRecord, 'startsAt'>, now: Date): boolean {
+  return new Date(event.startsAt) <= now;
+}

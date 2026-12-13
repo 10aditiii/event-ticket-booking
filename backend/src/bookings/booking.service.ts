@@ -2,7 +2,7 @@ import type { BookingRepository } from './booking.repository';
 import type { BookingRecord } from './booking.types';
 import type { EventRepository } from '../events/event.repository';
 import type { EventService } from '../events/event.service';
-import type { EventRecord } from '../events/event.types';
+import { hasStarted, type EventRecord } from '../events/event.types';
 import type { Transaction } from '../db/database';
 import { ConflictError } from '../errors/app-error';
 
@@ -24,7 +24,7 @@ export class BookingService {
   book(userId: number, eventId: number, tickets: number): BookingRecord {
     return this.inTransaction(() => {
       const event = this.eventService.getById(eventId);
-      if (new Date(event.startsAt) <= this.now()) {
+      if (hasStarted(event, this.now())) {
         throw new ConflictError('Event has already started');
       }
       this.assertSeatsAvailable(event, tickets);

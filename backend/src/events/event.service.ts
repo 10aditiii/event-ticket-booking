@@ -1,5 +1,5 @@
 import type { EventRepository } from './event.repository';
-import type { EventRecord } from './event.types';
+import { hasStarted, type EventRecord } from './event.types';
 import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.schemas';
 import { toCents, toCentsOrUndefined } from '../shared/money';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/app-error';
@@ -59,7 +59,7 @@ export class EventService {
   }
 
   private assertStartsInFuture(startsAt: string): void {
-    if (new Date(startsAt) <= this.now()) {
+    if (hasStarted({ startsAt }, this.now())) {
       throw new ValidationError([{ field: 'startsAt', message: 'Event must start in the future' }]);
     }
   }
