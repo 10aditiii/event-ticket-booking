@@ -53,4 +53,20 @@ export class AuthService {
 
     return { token: this.tokens.issueFor(user.id), user: toPublicUser(user) };
   }
+
+  /**
+   * Turns a token into the user it belongs to.
+   * The user is re-loaded from the database, so a deleted user's old
+   * token stops working immediately.
+   */
+  authenticate(token: string): PublicUser {
+    const userId = this.tokens.verify(token);
+    const user = this.users.findById(userId);
+
+    if (!user) {
+      throw new UnauthorizedError('Invalid or expired token');
+    }
+
+    return toPublicUser(user);
+  }
 }

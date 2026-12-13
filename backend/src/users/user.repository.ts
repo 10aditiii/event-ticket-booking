@@ -54,4 +54,11 @@ export class UserRepository {
 
     return row ? toUser(row) : undefined;
   }
+
+  /** Returns the user with this id, or undefined if there is none. */
+  findById(id: number): User | undefined {
+    const row = this.db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow | undefined;
+
+    return row ? toUser(row) : undefined;
+  }
 }
