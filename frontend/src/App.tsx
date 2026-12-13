@@ -1,4 +1,14 @@
-/** Root component. Routes and pages are added test-first in the following commits. */
+import { BrowserRouter } from 'react-router';
+import { AuthProvider } from './auth/AuthContext';
+import { AppRoutes } from './AppRoutes';
+
+/** Root component: real browser URLs, shared login state, and the page routes. */
 export function App() {
-  return <h1 className="p-8 text-2xl font-bold">TicketHive</h1>;
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
