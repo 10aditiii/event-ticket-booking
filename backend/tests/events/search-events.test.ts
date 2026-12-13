@@ -119,3 +119,60 @@ describe('GET /api/events/search: text and category filters', () => {
     expect(response.status).toBe(401);
   });
 });
+
+describe('GET /api/events/search: date range', () => {
+  it('returns events starting on or after `from` (a date means the start of that day, UTC)', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { from: '2030-03-05' })).toEqual([
+      'JAZZ-MAR', 'TECH-CONF', 'CUP-FINAL',
+    ]);
+  });
+
+  it('returns events starting on or before `to` (a date includes that whole day, UTC)', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { to: '2030-02-20' })).toEqual(['ROCK-FEB', 'HAMLET']);
+  });
+
+  it('combines from and to into a range', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    expect(await searchCodes(app, token, { from: '2030-02-15', to: '2030-03-31' })).toEqual([
+      'HAMLET', 'JAZZ-MAR',
+    ]);
+  });
+
+  it('accepts full date-times for precise ranges', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    // HAMLET starts at 18:30Z on the 20th, so a range starting at 19:00Z excludes it.
+    expect(
+      await searchCodes(app, token, { from: '2030-02-20T19:00:00Z', to: '2030-03-05T20:00:00Z' }),
+    ).toEqual(['JAZZ-MAR']);
+  });
+
+  it('returns 400 when a date cannot be understood', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    const response = await request(app)
+      .get('/api/events/search?from=soon')
+      .set('Authorization', bearer(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].field).toBe('from');
+  });
+
+  it('returns 400 when `from` is after `to`', async () => {
+    const { app, token } = await setUpCatalogue();
+
+    const response = await request(app)
+      .get('/api/events/search?from=2030-04-01&to=2030-03-01')
+      .set('Authorization', bearer(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.details).toEqual([
+      { field: 'to', message: '"to" must be on or after "from"' },
+    ]);
+  });
+});
