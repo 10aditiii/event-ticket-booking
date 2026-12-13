@@ -21,20 +21,33 @@ export interface RequestOptions {
   token?: string | null;
 }
 
+/** Builds request headers: JSON content type when there is a body, plus the login token. */
+function buildHeaders(options: RequestOptions): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  return headers;
+}
+
+/** Reads a JSON body, or returns undefined if the body is empty or not JSON. */
+async function readJson(response: Response): Promise<unknown> {
+  try {
+    return await response.json();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Sends a request to the backend (all URLs start with /api) and returns the JSON reply.
  * Any failure becomes an ApiError, so pages only ever need to handle one error type.
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = {};
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  if (options.token) headers.Authorization = `Bearer ${options.token}`;
-
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method: options.method ?? 'GET',
-      headers,
+      headers: buildHeaders(options),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
@@ -45,12 +58,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     return undefined as T;
   }
 
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    data = undefined;
-  }
+  const data = await readJson(response);
 
   if (!response.ok) {
     const body = data as { error?: string; details?: FieldError[] } | undefined;
