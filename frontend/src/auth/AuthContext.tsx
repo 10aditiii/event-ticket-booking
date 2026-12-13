@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authApi, type RegisterInput } from '../api/endpoints';
 import type { User } from '../api/types';
-
-const TOKEN_KEY = 'tickethive.token';
+import { tokenStorage } from './tokenStorage';
 
 interface AuthState {
   user: User | null;
@@ -19,12 +18,13 @@ const AuthContext = createContext<AuthState | null>(null);
 /** Holds who is logged in and their token, and shares them with every page. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [token, setToken] = useState<string | null>(() => tokenStorage.read());
   const [restoring, setRestoring] = useState(() => token !== null);
 
-  // On first load, ask the server who the stored token belongs to.
+  // On first load only, ask the server who the stored token belongs to.
+  // (Later logins set the user directly, so this effect has no dependencies.)
   useEffect(() => {
-    if (!token || user) return;
+    if (!token) return;
     let cancelled = false;
     authApi
       .me(token)
@@ -40,13 +40,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-    // Only on mount: later logins set the user directly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function login(email: string, password: string) {
     const result = await authApi.login(email, password);
-    localStorage.setItem(TOKEN_KEY, result.token);
+    tokenStorage.save(result.token);
     setToken(result.token);
     setUser(result.user);
   }
@@ -57,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   function logout() {
-    localStorage.removeItem(TOKEN_KEY);
+    tokenStorage.clear();
     setToken(null);
     setUser(null);
   }
