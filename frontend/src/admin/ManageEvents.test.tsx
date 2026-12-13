@@ -13,10 +13,6 @@ beforeEach(() => {
   stubEvents([rockNight]);
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 async function clickInRow(user: ReturnType<typeof renderApp>['user'], button: RegExp) {
   const row = await screen.findByRole('row', { name: /rock night/i });
   await user.click(within(row).getByRole('button', { name: button }));
@@ -75,47 +71,69 @@ describe('Admin: edit, delete and add seats', () => {
     expect(eventsApi.update).not.toHaveBeenCalled();
   });
 
-  it('deletes an event after the admin confirms', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+  it('asks for confirmation in a dialog before deleting', async () => {
     vi.mocked(eventsApi.remove).mockResolvedValue(undefined);
     const { user } = renderApp('/admin');
 
     await clickInRow(user, /delete/i);
+    const dialog = screen.getByRole('dialog', { name: /delete rock night\?/i });
+    expect(dialog).toHaveTextContent(/bookings for this event will be deleted too/i);
+    await user.click(within(dialog).getByRole('button', { name: /delete event/i }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Deleted Rock Night');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(eventsApi.remove).toHaveBeenCalledWith('stored-jwt', rockNight.id);
     expect(eventsApi.list).toHaveBeenCalledTimes(2);
   });
 
-  it('does not delete when the admin changes their mind', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does not delete when the admin keeps the event', async () => {
     const { user } = renderApp('/admin');
 
     await clickInRow(user, /delete/i);
+    await user.click(screen.getByRole('button', { name: /keep event/i }));
 
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(eventsApi.remove).not.toHaveBeenCalled();
   });
 
-  it('adds seats to an event', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('30');
+  it('adds seats through a dialog', async () => {
     vi.mocked(eventsApi.addSeats).mockResolvedValue({ event: { ...rockNight, seatsAvailable: 150 } });
     const { user } = renderApp('/admin');
 
     await clickInRow(user, /add seats/i);
+    const dialog = screen.getByRole('dialog', { name: /add seats to rock night/i });
+    expect(dialog).toHaveTextContent('120 seats available now');
+    const seats = within(dialog).getByLabelText(/seats to add/i);
+    expect(seats).toHaveFocus();
+    await user.clear(seats);
+    await user.type(seats, '30');
+    await user.click(within(dialog).getByRole('button', { name: /^add seats$/i }));
 
     expect(await screen.findByRole('status')).toHaveTextContent('Added 30 seats to Rock Night');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(eventsApi.addSeats).toHaveBeenCalledWith('stored-jwt', rockNight.id, 30);
   });
 
-  it('shows the error when adding seats is rejected', async () => {
-    vi.spyOn(window, 'prompt').mockReturnValue('0');
-    vi.mocked(eventsApi.addSeats).mockRejectedValue(
-      new ApiError(400, 'Validation failed', [{ field: 'seats', message: 'Seats must be at least 1' }]),
-    );
+  it('keeps the add-seats dialog open and shows why it was rejected', async () => {
+    vi.mocked(eventsApi.addSeats).mockRejectedValue(new ApiError(409, 'Event has already started'));
     const { user } = renderApp('/admin');
 
     await clickInRow(user, /add seats/i);
+    const dialog = screen.getByRole('dialog', { name: /add seats to rock night/i });
+    await user.clear(within(dialog).getByLabelText(/seats to add/i));
+    await user.type(within(dialog).getByLabelText(/seats to add/i), '5');
+    await user.click(within(dialog).getByRole('button', { name: /^add seats$/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Seats must be at least 1');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Event has already started');
+  });
+
+  it('closes a dialog with the Escape key', async () => {
+    const { user } = renderApp('/admin');
+
+    await clickInRow(user, /add seats/i);
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(eventsApi.addSeats).not.toHaveBeenCalled();
   });
 });
