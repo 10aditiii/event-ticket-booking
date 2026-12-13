@@ -33,3 +33,10 @@ export class ConflictError extends AppError {
     super(409, message);
   }
 }
+
+/** 401: the caller is not authenticated (no/invalid token, wrong credentials). */
+export class UnauthorizedError extends AppError {
+  constructor(message: string) {
+    super(401, message);
+  }
+}

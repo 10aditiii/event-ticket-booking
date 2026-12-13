@@ -1,13 +1,12 @@
 import { createApp } from './app';
+import { loadConfig } from './config';
 import { createDatabase } from './db/database';
 
-// Configuration from environment variables, with sensible local defaults.
-const PORT = Number(process.env.PORT) || 3000;
-const DATABASE_PATH = process.env.DATABASE_PATH ?? 'event-booking.db';
+const config = loadConfig();
 
-const db = createDatabase(DATABASE_PATH);
-const app = createApp({ db });
+const db = createDatabase(config.databasePath);
+const app = createApp({ db, jwtSecret: config.jwtSecret });
 
-app.listen(PORT, () => {
-  console.log(`🎟️  API listening on http://localhost:${PORT}`);
+app.listen(config.port, () => {
+  console.log(`🎟️  API listening on http://localhost:${config.port}`);
 });

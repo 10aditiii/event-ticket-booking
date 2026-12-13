@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { ConflictError } from '../errors/app-error';
+import jwt from 'jsonwebtoken';
+import { ConflictError, UnauthorizedError } from '../errors/app-error';
 import type { UserRepository } from '../users/user.repository';
 import { toPublicUser, type PublicUser } from '../users/user.types';
 
@@ -12,9 +13,22 @@ export interface RegisterInput {
   password: string;
 }
 
-/** Registration and (soon) login rules. Knows nothing about HTTP. */
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser;
+}
+
+/** Registration and login rules. Knows nothing about HTTP. */
 export class AuthService {
-  constructor(private readonly users: UserRepository) {}
+  constructor(
+    private readonly users: UserRepository,
+    private readonly jwtSecret: string,
+  ) {}
 
   async register(input: RegisterInput): Promise<PublicUser> {
     // Check before hashing: no point spending time on bcrypt for a doomed request.
@@ -25,5 +39,19 @@ export class AuthService {
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
     const user = this.users.create({ name: input.name, email: input.email, passwordHash });
     return toPublicUser(user);
+  }
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    const user = this.users.findByEmail(input.email);
+    const passwordMatches = user !== undefined && (await bcrypt.compare(input.password, user.passwordHash));
+
+    // Same message for "no such email" and "wrong password", so attackers
+    // cannot use the login form to discover which emails are registered.
+    if (!user || !passwordMatches) {
+      throw new UnauthorizedError('Invalid email or password');
+    }
+
+    const token = jwt.sign({}, this.jwtSecret, { subject: String(user.id), expiresIn: '24h' });
+    return { token, user: toPublicUser(user) };
   }
 }

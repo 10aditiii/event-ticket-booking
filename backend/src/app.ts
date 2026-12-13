@@ -8,6 +8,8 @@ import { errorHandler } from './middleware/error-handler';
 /** Everything the app needs from the outside world. */
 export interface AppDependencies {
   db: DB;
+  /** Secret used to sign and verify JWTs. Must be long and random in production. */
+  jwtSecret: string;
 }
 
 /**
@@ -15,10 +17,10 @@ export interface AppDependencies {
  * This is the "composition root": the one place where we create every
  * repository and service and wire them together (manual dependency injection).
  */
-export function createApp({ db }: AppDependencies): Express {
+export function createApp({ db, jwtSecret }: AppDependencies): Express {
   // Data access → business logic
   const userRepository = new UserRepository(db);
-  const authService = new AuthService(userRepository);
+  const authService = new AuthService(userRepository, jwtSecret);
 
   const app = express();
   app.use(express.json()); // parse JSON request bodies into req.body

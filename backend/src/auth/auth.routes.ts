@@ -1,17 +1,23 @@
 import { Router } from 'express';
 import type { AuthService } from './auth.service';
-import { registerSchema } from './auth.schemas';
+import { loginSchema, registerSchema } from './auth.schemas';
 import { validate } from '../validation/validate';
 
 /** HTTP layer for /api/auth: translates requests into service calls. */
 export function createAuthRouter(authService: AuthService): Router {
   const router = Router();
 
-  // Errors thrown here (ValidationError, ConflictError) are handled by errorHandler.
+  // Errors thrown here (ValidationError, ConflictError, ...) are handled by errorHandler.
   router.post('/register', async (req, res) => {
     const input = validate(registerSchema, req.body);
     const user = await authService.register(input);
     res.status(201).json({ user });
+  });
+
+  router.post('/login', async (req, res) => {
+    const input = validate(loginSchema, req.body);
+    const result = await authService.login(input);
+    res.json(result);
   });
 
   return router;
