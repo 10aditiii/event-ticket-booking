@@ -30,3 +30,32 @@ export const idParamSchema = z.object({
     .int('Id must be a positive whole number')
     .positive('Id must be a positive whole number'),
 });
+
+/**
+ * Wraps a schema for an optional query-string value. Browsers send blank
+ * form fields as "?name=", so a blank value is treated the same as a missing one.
+ */
+export function optionalQuery<T extends z.ZodType>(schema: T) {
+  return z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    schema.optional(),
+  );
+}
+
+/**
+ * A date filter: either a calendar date ("2030-03-05") or a full ISO date-time.
+ * A calendar date means the START of that day for a lower bound and the END of it
+ * for an upper bound (in UTC), so "from 5 March to 5 March" covers all of 5 March.
+ */
+export function dateBoundary(boundary: 'startOfDay' | 'endOfDay') {
+  return z
+    .union([z.iso.date(), z.iso.datetime({ offset: true })], {
+      error: 'Must be a date (YYYY-MM-DD) or an ISO 8601 date-time',
+    })
+    .transform((value) => {
+      if (value.length === 10) {
+        return boundary === 'startOfDay' ? `${value}T00:00:00.000Z` : `${value}T23:59:59.999Z`;
+      }
+      return new Date(value).toISOString();
+    });
+}
