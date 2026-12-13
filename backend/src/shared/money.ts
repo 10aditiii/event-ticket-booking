@@ -13,3 +13,8 @@ export function toCents(amount: number): number {
 export function fromCents(cents: number): number {
   return cents / 100;
 }
+
+/** Like toCents, but passes "no value" through unchanged (handy for optional filters). */
+export function toCentsOrUndefined(amount: number | undefined): number | undefined {
+  return amount === undefined ? undefined : toCents(amount);
+}

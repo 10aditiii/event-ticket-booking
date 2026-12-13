@@ -1,7 +1,7 @@
 import type { EventRepository } from './event.repository';
 import type { EventRecord } from './event.types';
 import type { CreateEventInput, SearchEventsInput, UpdateEventInput } from './event.schemas';
-import { toCents } from '../shared/money';
+import { toCents, toCentsOrUndefined } from '../shared/money';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/app-error';
 
 /** Business rules for events. Knows nothing about HTTP. */
@@ -26,8 +26,8 @@ export class EventService {
     return this.events.search({
       ...rest,
       after: this.now().toISOString(),
-      minPriceCents: minPrice === undefined ? undefined : toCents(minPrice),
-      maxPriceCents: maxPrice === undefined ? undefined : toCents(maxPrice),
+      minPriceCents: toCentsOrUndefined(minPrice),
+      maxPriceCents: toCentsOrUndefined(maxPrice),
     });
   }
 

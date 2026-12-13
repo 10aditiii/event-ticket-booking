@@ -50,6 +50,9 @@ export const updateEventSchema = createEventSchema
 
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 
+/** A price in a query string. Query values are text, so z.coerce turns "499.99" into 499.99. */
+const priceFilter = z.coerce.number({ error: 'Must be a number' }).min(0, 'Cannot be negative');
+
 /** Rules for the query string of GET /api/events/search. Every filter is optional. */
 export const searchEventsSchema = z
   .object({
@@ -58,13 +61,8 @@ export const searchEventsSchema = z
     category: optionalQuery(categorySchema),
     from: optionalQuery(dateBoundary('startOfDay')),
     to: optionalQuery(dateBoundary('endOfDay')),
-    // Query values are text, so z.coerce turns "499.99" into the number 499.99.
-    minPrice: optionalQuery(
-      z.coerce.number({ error: 'Must be a number' }).min(0, 'Cannot be negative'),
-    ),
-    maxPrice: optionalQuery(
-      z.coerce.number({ error: 'Must be a number' }).min(0, 'Cannot be negative'),
-    ),
+    minPrice: optionalQuery(priceFilter),
+    maxPrice: optionalQuery(priceFilter),
   })
   .refine((filters) => !filters.from || !filters.to || filters.from <= filters.to, {
     error: '"to" must be on or after "from"',
