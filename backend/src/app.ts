@@ -3,6 +3,7 @@ import type { DB } from './db/database';
 import { UserRepository } from './users/user.repository';
 import { AuthService } from './auth/auth.service';
 import { createAuthRouter } from './auth/auth.routes';
+import { errorHandler } from './middleware/error-handler';
 
 /** Everything the app needs from the outside world. */
 export interface AppDependencies {
@@ -27,6 +28,9 @@ export function createApp({ db }: AppDependencies): Express {
   });
 
   app.use('/api/auth', createAuthRouter(authService));
+
+  // Must be registered LAST so it can catch errors from every route above.
+  app.use(errorHandler);
 
   return app;
 }
