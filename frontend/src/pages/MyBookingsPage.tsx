@@ -4,9 +4,8 @@ import { bookingsApi } from '../api/endpoints';
 import type { MyBooking } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { errorMessage } from '../shared/errors';
-import { formatDateTime, formatPrice, pluralize } from '../shared/format';
 import { Alert } from '../components/Alert';
-import { Button } from '../components/Button';
+import { BookingCard } from '../bookings/BookingCard';
 
 export function MyBookingsPage() {
   const { token } = useAuth();
@@ -44,26 +43,18 @@ export function MyBookingsPage() {
       {notice && <Alert kind="success">{notice}</Alert>}
       {error && <Alert>{error}</Alert>}
       {bookings?.length === 0 && (
-        <p>
-          You have no bookings yet. <Link to="/events">Browse events</Link>
-        </p>
+        <div className="rounded-2xl border-2 border-dashed border-slate-300 p-10 text-center text-slate-500">
+          <p>You have no bookings yet.</p>
+          <Link to="/events" className="mt-2 inline-block font-semibold text-indigo-600 hover:underline">
+            Browse events
+          </Link>
+        </div>
       )}
-      {bookings?.map((booking) => {
-        const cancellable = booking.status === 'confirmed' && new Date(booking.event.startsAt) > new Date();
-        return (
-          <article key={booking.id} aria-label={booking.event.name}>
-            <h2>{booking.event.name}</h2>
-            <p>{booking.event.venue} · {formatDateTime(booking.event.startsAt)}</p>
-            <p>{pluralize(booking.tickets, 'ticket')} · {formatPrice(booking.totalPrice)}</p>
-            <p>{booking.status === 'confirmed' ? 'Confirmed' : 'Cancelled'}</p>
-            {cancellable && (
-              <Button variant="danger" onClick={() => handleCancel(booking)}>
-                Cancel booking
-              </Button>
-            )}
-          </article>
-        );
-      })}
+      <div className="space-y-4">
+        {bookings?.map((booking) => (
+          <BookingCard key={booking.id} booking={booking} onCancel={handleCancel} />
+        ))}
+      </div>
     </div>
   );
 }
