@@ -1,5 +1,5 @@
 import { apiRequest } from './client';
-import type { LoginResponse, User } from './types';
+import type { AppEvent, LoginResponse, User } from './types';
 
 export interface RegisterInput {
   name: string;
@@ -18,4 +18,21 @@ export const authApi = {
   register: (input: RegisterInput) =>
     apiRequest<{ user: User }>('/auth/register', { method: 'POST', body: input }),
   me: (token: string) => apiRequest<{ user: User }>('/auth/me', { token }),
+};
+
+/** Search filters exactly as the backend's GET /events/search query string expects them. */
+export interface EventFilters {
+  name?: string;
+  venue?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
+export const eventsApi = {
+  list: (token: string) => apiRequest<{ events: AppEvent[] }>('/events', { token }),
+  search: (token: string, filters: EventFilters) =>
+    apiRequest<{ events: AppEvent[] }>(`/events/search?${new URLSearchParams({ ...filters })}`, { token }),
 };

@@ -3,6 +3,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProtectedRoute } from './auth/ProtectedRoute';
 import { Layout } from './components/Layout';
+import { EventsPage } from './pages/EventsPage';
 
 export function AppRoutes() {
   return (
@@ -11,7 +12,7 @@ export function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route path="/events" element={<h1>Upcoming events</h1>} />
+          <Route path="/events" element={<EventsPage />} />
           <Route element={<ProtectedRoute adminOnly />}>
             <Route path="/admin" element={<h1>Manage events</h1>} />
           </Route>
