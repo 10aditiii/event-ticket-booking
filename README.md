@@ -222,7 +222,6 @@ I used two Claude sessions. Both are linked in [`prompts/`](prompts/README.md).
 - Commits where Claude wrote the code were made in its sandbox under my name and applied by me with `git am`. Claude has no write access to my GitHub account.
 
 ### Reflection
-### Reflection
 - **Speed:** Running every step by hand took minutes per change, and I lost more time to mistakes: forgetting to save a file, or pasting code into the wrong file when several were open, then having to recheck and backtrack. When I let the AI run and verify the code itself, each step took seconds, and every piece was checked to work before I applied it.
 - **Understanding the code:** I handed over the later work to meet the deadline and manage my workload, but I asked for an explanation of every step, which is why I asked for the full pipeline first, so I always knew what was happening and why. After submitting, I will go through each step again with more detailed explanations, and run parts of it by hand where needed, so I understand the project in depth for the interview.
 - **TDD as a check on AI code:** Seeing each test fail (Red) before the code made it pass (Green) showed me the code did exactly what the test asked. When the test counts didn't match what was expected, I knew something was wrong, for example a file I hadn't saved.
