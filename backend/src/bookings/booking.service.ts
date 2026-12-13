@@ -24,6 +24,9 @@ export class BookingService {
   book(userId: number, eventId: number, tickets: number): BookingRecord {
     return this.inTransaction(() => {
       const event = this.eventService.getById(eventId);
+      if (new Date(event.startsAt) <= this.now()) {
+        throw new ConflictError('Event has already started');
+      }
       this.assertSeatsAvailable(event, tickets);
 
       if (!this.events.reserveSeats(eventId, tickets)) {
