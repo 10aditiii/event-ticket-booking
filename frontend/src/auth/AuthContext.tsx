@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { authApi, type RegisterInput } from '../api/endpoints';
+import { onUnauthorized } from '../api/client';
 import type { User } from '../api/types';
 import { tokenStorage } from './tokenStorage';
 
@@ -8,6 +9,8 @@ interface AuthState {
   token: string | null;
   /** True while a stored token is being checked with the server on page load. */
   restoring: boolean;
+  /** True after the user was logged out because their token stopped working. */
+  sessionExpired: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
@@ -20,6 +23,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(() => tokenStorage.read());
   const [restoring, setRestoring] = useState(() => token !== null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // Any request rejected with 401 means the token no longer works: log out.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        logout();
+        setSessionExpired(true);
+      }),
+    [],
+  );
 
   // On first load only, ask the server who the stored token belongs to.
   // (Later logins set the user directly, so this effect has no dependencies.)
@@ -47,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStorage.save(result.token);
     setToken(result.token);
     setUser(result.user);
+    setSessionExpired(false);
   }
 
   async function register(input: RegisterInput) {
@@ -61,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, restoring, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, restoring, sessionExpired, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

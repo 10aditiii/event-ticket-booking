@@ -15,6 +15,21 @@ export class ApiError extends Error {
   }
 }
 
+type Listener = () => void;
+const unauthorizedListeners = new Set<Listener>();
+
+/**
+ * Registers a function to call when a request that carried a login token is
+ * rejected with 401, i.e. the token expired or is no longer valid.
+ * Returns a function that unsubscribes.
+ */
+export function onUnauthorized(listener: Listener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -61,6 +76,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const data = await readJson(response);
 
   if (!response.ok) {
+    if (response.status === 401 && options.token) {
+      unauthorizedListeners.forEach((listener) => listener());
+    }
     const body = data as { error?: string; details?: FieldError[] } | undefined;
     throw new ApiError(
       response.status,

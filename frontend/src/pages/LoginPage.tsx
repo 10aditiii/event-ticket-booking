@@ -8,7 +8,7 @@ import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,6 +34,7 @@ export function LoginPage() {
       }
     >
       {error && <Alert>{error}</Alert>}
+      {!error && sessionExpired && <Alert>Your session has expired. Please log in again.</Alert>}
       <FormField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       <FormField label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       <Button type="submit" className="w-full" disabled={submitting}>
