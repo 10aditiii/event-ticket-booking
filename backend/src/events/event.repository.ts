@@ -100,4 +100,9 @@ export class EventRepository {
 
     return toEventRecord(row);
   }
+
+  /** Deletes the event (its bookings go too, via ON DELETE CASCADE). */
+  delete(id: number): void {
+    this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
+  }
 }

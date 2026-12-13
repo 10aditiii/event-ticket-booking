@@ -38,6 +38,11 @@ export class EventService {
     });
   }
 
+  delete(id: number): void {
+    this.getById(id); // 404 if it does not exist
+    this.events.delete(id);
+  }
+
   /** Returns the event, or throws NotFoundError (→ 404). */
   getById(id: number): EventRecord {
     const event = this.events.findById(id);

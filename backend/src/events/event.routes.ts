@@ -32,5 +32,11 @@ export function createEventRouter(eventService: EventService, authenticate: Requ
     res.json({ event: toEventDto(event) });
   });
 
+  router.delete('/:id', requireAdmin, (req, res) => {
+    const { id } = validate(idParamSchema, req.params);
+    eventService.delete(id);
+    res.status(204).end();
+  });
+
   return router;
 }
