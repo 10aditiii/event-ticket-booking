@@ -2,6 +2,7 @@ import request from 'supertest';
 import { buildTestApp, fixedClock } from '../helpers/testApp';
 import { bearer, loginAsAdmin, registerAndLogin } from '../helpers/auth';
 import { createEvent } from '../helpers/events';
+import { countRows } from '../helpers/db';
 
 const NOW = '2030-01-01T12:00:00.000Z';
 
@@ -91,5 +92,54 @@ describe('POST /api/events/:id/book: successful booking', () => {
 
     expect((await book({ tickets: 1 })).status).toBe(201);
     expect((await book({ tickets: 1 })).status).toBe(201);
+  });
+});
+
+describe('POST /api/events/:id/book: ticket count rules', () => {
+  it.each([
+    ['tickets is missing', {}],
+    ['tickets is zero', { tickets: 0 }],
+    ['tickets is negative', { tickets: -1 }],
+    ['tickets is not a whole number', { tickets: 2.5 }],
+    ['tickets is text', { tickets: '2' }],
+  ])('returns 400 and changes nothing when %s', async (_scenario, body) => {
+    const { db, book, seatsLeft } = await setUp();
+
+    const response = await book(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body.details[0].field).toBe('tickets');
+    expect(await seatsLeft()).toBe(100);
+    expect(countRows(db, 'bookings')).toBe(0);
+  });
+
+  it('returns 409 and changes nothing when asking for more tickets than seats available', async () => {
+    const { db, book, seatsLeft } = await setUp();
+
+    const response = await book({ tickets: 101 });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ error: 'Only 100 seats left' });
+    expect(await seatsLeft()).toBe(100);
+    expect(countRows(db, 'bookings')).toBe(0);
+  });
+
+  it('allows booking exactly the seats that are left', async () => {
+    const { book, seatsLeft } = await setUp();
+
+    const response = await book({ tickets: 100 });
+
+    expect(response.status).toBe(201);
+    expect(await seatsLeft()).toBe(0);
+  });
+
+  it('says the event is sold out when no seats are left', async () => {
+    const { book } = await setUp();
+    await book({ tickets: 100 });
+
+    const response = await book({ tickets: 1 });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ error: 'Event is sold out' });
   });
 });
